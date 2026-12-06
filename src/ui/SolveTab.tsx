@@ -1,0 +1,159 @@
+// Solve tab: pick a method, set iteration options, run, watch the steps, read the result.
+import { useEffect, useMemo, useState } from 'react';
+import { Classification } from '../core/classify';
+import { ConvergenceInfo } from '../core/convergence';
+import { fmt, normInfVec } from '../core/matrix';
+import { computeMetrics, Metrics } from '../core/metrics';
+import { METHODS, MethodId, RunOutput, isIterative, runMethod, timeMethod } from '../core/solve';
+import { autoRecordMode } from '../core/steps';
+import { leastSquares, parametricSolution } from '../core/special';
+import { DirectView } from './DirectView';
+import { IterativeView } from './IterativeView';
+import { ResultCard } from './ResultCard';
+import { Graph2D } from './Graph2D';
+import { IterSettings, parseIter } from './iterSettings';
+import { Sys } from './SystemPanel';
+import { IconSpark } from './Icons';
+
+interface Props {
+  sys: Sys;
+  version: number;
+  valid: boolean;
+  cls: Classification | null;
+  conv: ConvergenceInfo | null;
+  method: MethodId;
+  setMethod: (m: MethodId) => void;
+  suggested: MethodId | null;
+  iter: IterSettings;
+  setIter: (s: IterSettings) => void;
+}
+
+interface Run {
+  key: number;
+  out: RunOutput;
+  metrics: Metrics | null;
+  timeMs: number | null | 'pending';
+}
+
+export function SolveTab(p: Props) {
+  const n = p.sys.A.length;
+  const [run, setRun] = useState<Run | null>(null);
+  const [atEnd, setAtEnd] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const iterParse = useMemo(() => parseIter(p.iter, n), [p.iter, n]);
+  const iterative = isIterative(p.method);
+
+  // a new system or method clears the old result
+  useEffect(() => { setRun(null); }, [p.version, p.method]);
+
+  const solve = () => {
+    if (!p.valid) return;
+    if (iterative && !iterParse.opts) return;
+    setBusy(true);
+    setTimeout(() => {
+      const out = runMethod(p.method, p.sys.A, p.sys.b, autoRecordMode(n), { ...(iterParse.opts ?? {}), keepVectors: n <= 50 });
+      const usable = out.x && out.x.every(Number.isFinite);
+      const metrics = usable ? computeMetrics(p.sys.A, p.sys.b, out.x!, p.sys.xTrue) : null;
+      const key = Date.now();
+      setRun({ key, out, metrics, timeMs: out.ok || out.iter ? 'pending' : null });
+      setAtEnd(false);
+      setBusy(false);
+      // measure computation time separately (no recording, no drawing)
+      if (out.ok || out.iter) {
+        setTimeout(() => {
+          const t = timeMethod(p.method, p.sys.A, p.sys.b, iterParse.opts ?? {});
+          setRun((r) => (r && r.key === key ? { ...r, timeMs: t } : r));
+        }, 30);
+      }
+    }, 10);
+  };
+
+  const special = useMemo(() => {
+    if (!p.valid || !p.cls || p.cls.kind === 'unique' || n > 60) return null;
+    if (p.cls.kind === 'infinite') return { kind: 'infinite' as const, par: parametricSolution(p.sys.A, p.sys.b) };
+    return { kind: 'none' as const, ls: leastSquares(p.sys.A, p.sys.b) };
+  }, [p.version, p.valid, p.cls]);
+
+  const target = iterParse.opts ? (iterParse.opts.atol ?? 0) + (iterParse.opts.rtol ?? 0) * normInfVec(p.sys.b) : 0;
+  const rho = p.method === 'jacobi' ? p.conv?.rhoJacobi : p.conv?.rhoGaussSeidel;
+
+  return (
+    <div className="stack">
+      <section className="card">
+        <div className="methods">
+          {METHODS.map((m) => (
+            <button key={m.id} className={`pill ${p.method === m.id ? 'on' : ''}`} onClick={() => p.setMethod(m.id)}>
+              {m.name}
+              {p.suggested === m.id && <IconSpark size={13} />}
+            </button>
+          ))}
+        </div>
+
+        {iterative && (
+          <div className="iter-settings">
+            <label>Initial guess<input value={p.iter.x0} placeholder="0" onChange={(e) => p.setIter({ ...p.iter, x0: e.target.value })} /></label>
+            <label>Abs. tolerance<input value={p.iter.atol} onChange={(e) => p.setIter({ ...p.iter, atol: e.target.value })} /></label>
+            <label>Rel. tolerance<input value={p.iter.rtol} onChange={(e) => p.setIter({ ...p.iter, rtol: e.target.value })} /></label>
+            <label>Max iterations<input value={p.iter.maxIter} onChange={(e) => p.setIter({ ...p.iter, maxIter: e.target.value })} /></label>
+            <label className="check"><input type="checkbox" checked={p.iter.reorder} onChange={(e) => p.setIter({ ...p.iter, reorder: e.target.checked })} /> Fix zero diagonal by reordering rows</label>
+          </div>
+        )}
+        {iterative && iterParse.error && <div className="note bad">{iterParse.error}</div>}
+        {iterative && p.conv && (
+          <div className="facts conv">
+            <span>Diagonally dominant <b className={p.conv.dominance === 'strict' ? 'ok' : 'warn'}>{p.conv.dominance === 'strict' ? 'yes' : p.conv.dominance === 'weak' ? 'weakly' : 'no'}</b></span>
+            {rho !== null && rho !== undefined && (
+              <span>Spectral radius <b className={rho < 1 ? 'ok' : 'warn'}>{fmt(rho, 3)}</b> → {rho < 1 ? 'will converge' : 'will not converge'}</span>
+            )}
+            {(rho === null || rho === undefined) && <span className="muted">Spectral radius not estimated</span>}
+          </div>
+        )}
+
+        <div className="row">
+          <button className="btn primary big" onClick={solve} disabled={!p.valid || busy || (iterative && !iterParse.opts)}>
+            {busy ? 'Solving…' : 'Solve'}
+          </button>
+          {!p.valid && <span className="muted small">Fix the input first</span>}
+        </div>
+      </section>
+
+      {special?.kind === 'infinite' && (
+        <section className="card special amber">
+          <h3>Infinitely many solutions</h3>
+          <div className="muted small">Every solution has the form below, for any value of {special.par.dirs.map((_, i) => `t${special.par.dirs.length > 1 ? i + 1 : ''}`).join(', ')}:</div>
+          <div className="param">
+            x = [{special.par.x0.map((v) => fmt(v, 4)).join(', ')}]
+            {special.par.dirs.map((d, i) => (
+              <span key={i}> + t{special.par.dirs.length > 1 ? i + 1 : ''} · [{d.map((v) => fmt(v, 4)).join(', ')}]</span>
+            ))}
+          </div>
+        </section>
+      )}
+      {special?.kind === 'none' && (
+        <section className="card special red">
+          <h3>No solution</h3>
+          <div className="muted small">The equations contradict each other. Closest fit (least squares — not an exact solution):</div>
+          <div className="param">x ≈ [{special.ls.x.map((v) => fmt(v, 4)).join(', ')}] <span className="muted small">residual {fmt(special.ls.residual)}</span></div>
+        </section>
+      )}
+
+      {run && run.out.direct && <DirectView run={run.out} n={n} runKey={run.key} onEnd={setAtEnd} />}
+      {run && run.out.iter && <IterativeView run={run.out} n={n} runKey={run.key} target={target} onEnd={setAtEnd} />}
+
+      <div className={n === 2 ? 'two' : ''}>
+        {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs} />}
+        {run && !atEnd && <section className="card hint-card"><span className="muted">Press <b>Start</b> or <b>Next</b> to walk through the steps. The result appears at the end.</span></section>}
+        {n === 2 && p.valid && p.cls && (
+          <section className="card"><Graph2D A={p.sys.A} b={p.sys.b} kind={p.cls.kind} point={p.cls.kind === 'unique' ? (run?.out.ok ? run.out.x : null) ?? solve2(p.sys.A, p.sys.b) : null} /></section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Direct 2×2 solve for the graph marker (Cramer's rule, Lecture 7). */
+function solve2(A: number[][], b: number[]): number[] | null {
+  const d = A[0][0] * A[1][1] - A[0][1] * A[1][0];
+  if (d === 0) return null;
+  return [(b[0] * A[1][1] - A[0][1] * b[1]) / d, (A[0][0] * b[1] - b[0] * A[1][0]) / d];
+}
