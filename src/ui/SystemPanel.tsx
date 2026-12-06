@@ -6,7 +6,7 @@ import { ConvergenceInfo } from '../core/convergence';
 import { GEN_LABEL, GenKind, TestSystem, generate, presets } from '../core/generators';
 import { fmt } from '../core/matrix';
 import { MAX_EDIT_N, MAX_N, CellError, systemToCSV, parseCSV } from '../core/validate';
-import { MethodId, methodName } from '../core/solve';
+import { MethodId } from '../core/solve';
 import { downloadText } from '../report/export';
 import { Heatmap } from './Heatmap';
 import { IconDice, IconDownload, IconUpload } from './Icons';
@@ -32,7 +32,8 @@ interface Props {
 export function SystemPanel(p: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [genKind, setGenKind] = useState<GenKind>('tridiagonal');
-  const [genN, setGenN] = useState('50');
+  const [genN, setGenN] = useState('3');
+  const examples = presets().filter((preset) => !preset.name.startsWith('Lecture ·'));
   const n = p.sys.A.length;
   const editN = p.cells ? p.cells.length : n;
 
@@ -88,7 +89,7 @@ export function SystemPanel(p: Props) {
       <div className="row">
         <select className="select grow" value={p.presetId} onChange={(e) => p.onPreset(e.target.value)}>
           <option value="" disabled>Examples…</option>
-          {presets().map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          {examples.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
       </div>
 
@@ -183,9 +184,6 @@ export function SystemPanel(p: Props) {
               <div className="facts">
                 <span>diagonally dominant <b>{p.conv.dominance === 'strict' ? 'yes' : p.conv.dominance === 'weak' ? 'weakly' : 'no'}</b></span>
               </div>
-            )}
-            {p.suggestion?.method && (
-              <div className="suggest">Suggested: <b>{methodName(p.suggestion.method)}</b> <span className="muted">· {p.suggestion.reason}</span></div>
             )}
           </>
         ) : null}

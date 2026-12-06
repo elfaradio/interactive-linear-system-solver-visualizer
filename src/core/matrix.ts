@@ -50,7 +50,9 @@ export function matVec(A: Mat, x: Vec): Vec {
 
 /** C = A B */
 export function matMul(A: Mat, B: Mat): Mat {
-  const r = A.length, k = B.length, c = B[0].length;
+  const r = A.length,
+    k = B.length,
+    c = B[0].length;
   const C = zerosMat(r, c);
   for (let i = 0; i < r; i++) {
     for (let p = 0; p < k; p++) {
@@ -63,7 +65,8 @@ export function matMul(A: Mat, B: Mat): Mat {
 }
 
 export function transpose(A: Mat): Mat {
-  const r = A.length, c = A[0].length;
+  const r = A.length,
+    c = A[0].length;
   const T = zerosMat(c, r);
   for (let i = 0; i < r; i++) for (let j = 0; j < c; j++) T[j][i] = A[i][j];
   return T;
@@ -109,7 +112,8 @@ export function augment(A: Mat, b: Vec): Mat {
  * A pivot with |pivot| <= tol is treated as zero.
  */
 export function scaleTol(M: Mat): number {
-  const rows = M.length, cols = M[0]?.length ?? 0;
+  const rows = M.length,
+    cols = M[0]?.length ?? 0;
   const nrm = normInfMat(M);
   return 10 * Math.max(rows, cols) * EPS * (nrm > 0 ? nrm : 1);
 }
@@ -127,14 +131,14 @@ export function swapRows(M: Mat, i: number, j: number): void {
 
 /** Short number formatting for display. */
 export function fmt(x: number | null | undefined, digits = 4): string {
-  if (x === null || x === undefined) return '—';
-  if (Number.isNaN(x)) return 'NaN';
-  if (!Number.isFinite(x)) return x > 0 ? '∞' : '−∞';
-  if (x === 0) return '0';
+  if (x === null || x === undefined) return "—";
+  if (Number.isNaN(x)) return "NaN";
+  if (!Number.isFinite(x)) return x > 0 ? "∞" : "−∞";
+  if (x === 0) return "0";
   const a = Math.abs(x);
-  if (a >= 1e5 || a < 1e-4) return x.toExponential(2).replace('e+', 'e');
+  if (a >= 1e5 || a < 1e-4) return x.toExponential(2).replace("e+", "e");
   const s = x.toFixed(digits);
   // trim trailing zeros
-  const t = s.includes('.') ? s.replace(/0+$/, '').replace(/\.$/, '') : s;
-  return t === '-0' ? '0' : t;
+  const t = s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
+  return t === "-0" ? "0" : t;
 }

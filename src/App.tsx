@@ -3,18 +3,20 @@ import { classify } from './core/classify';
 import { convergenceInfo } from './core/convergence';
 import { presets } from './core/generators';
 import { MAX_EDIT_N, CellError, validateGrid } from './core/validate';
-import { MethodId, recommend } from './core/solve';
+import { MethodId } from './core/solve';
 import { SystemPanel, Sys } from './ui/SystemPanel';
 import { SolveTab } from './ui/SolveTab';
 import { CompareTab } from './ui/CompareTab';
 import { ExperimentsTab } from './ui/ExperimentsTab';
 import { CircuitTab } from './ui/CircuitTab';
+import { RaceTab } from './ui/RaceTab';
 import { DEFAULT_ITER, IterSettings } from './ui/iterSettings';
 
-type Tab = 'solve' | 'compare' | 'experiments' | 'circuit';
+type Tab = 'solve' | 'compare' | 'race' | 'experiments' | 'circuit';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'solve', label: 'Solve' },
   { id: 'compare', label: 'Compare' },
+  { id: 'race', label: 'Playground' },
   { id: 'experiments', label: 'Experiments' },
   { id: 'circuit', label: 'Circuit' },
 ];
@@ -76,7 +78,7 @@ export default function App() {
     if (!valid) return { cls: null, conv: null, sug: null };
     const cls = classify(sys.A, sys.b);
     const conv = sys.A.length <= 150 ? convergenceInfo(sys.A) : null;
-    return { cls, conv, sug: recommend(cls, conv) };
+    return { cls, conv, sug: null };
   }, [sys, valid]);
 
   return (
@@ -117,9 +119,10 @@ export default function App() {
         <div className="content">
           {tab === 'solve' && (
             <SolveTab sys={sys} version={version} valid={valid} cls={analysis.cls} conv={analysis.conv}
-              method={method} setMethod={setMethod} suggested={analysis.sug?.method ?? null} iter={iter} setIter={setIter} />
+              method={method} setMethod={setMethod} suggested={null} iter={iter} setIter={setIter} />
           )}
           {tab === 'compare' && <CompareTab sys={sys} version={version} valid={valid} iter={iter} />}
+          {tab === 'race' && <RaceTab sys={sys} valid={valid} iter={iter} />}
           {tab === 'experiments' && <ExperimentsTab sys={sys} valid={valid} iter={iter} />}
           {tab === 'circuit' && <CircuitTab onOpen={(s) => { load(s, 'circuit'); setTab('solve'); }} />}
         </div>

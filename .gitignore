@@ -1,2 +1,3 @@
 node_modules
 dist
+.tsupgrader/runtime-validation/standalone-result.json

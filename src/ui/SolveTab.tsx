@@ -13,7 +13,6 @@ import { ResultCard } from './ResultCard';
 import { Graph2D } from './Graph2D';
 import { IterSettings, parseIter } from './iterSettings';
 import { Sys } from './SystemPanel';
-import { IconSpark } from './Icons';
 
 interface Props {
   sys: Sys;
@@ -84,7 +83,6 @@ export function SolveTab(p: Props) {
           {METHODS.map((m) => (
             <button key={m.id} className={`pill ${p.method === m.id ? 'on' : ''}`} onClick={() => p.setMethod(m.id)}>
               {m.name}
-              {p.suggested === m.id && <IconSpark size={13} />}
             </button>
           ))}
         </div>

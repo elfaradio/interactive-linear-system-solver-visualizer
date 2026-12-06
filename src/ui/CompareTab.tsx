@@ -7,6 +7,7 @@ import { BarChart } from './BarChart';
 import { IconDownload } from './Icons';
 import { METHOD_COLOR } from './colors';
 import { IterSettings, parseIter } from './iterSettings';
+import { SpeedRace } from './SpeedRace';
 import { Sys } from './SystemPanel';
 
 function kb(b: number) { return b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(2)} MB`; }
@@ -47,6 +48,8 @@ export function CompareTab({ sys, version, valid, iter }: { sys: Sys; version: n
           {parsed.error && <span className="note bad">{parsed.error}</span>}
         </div>
       </section>
+
+      {rows && <SpeedRace rows={rows} />}
 
       {rows && (
         <>

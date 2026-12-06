@@ -15,11 +15,7 @@ React is used only to draw the interface; every chart is hand-drawn SVG.
 
 ## 1. Running it
 
-### Option A: just open it (no install)
-Double-click `dist-standalone/LinearSystemSolver.html`. It works offline in any modern browser
-(Chrome, Edge, Firefox).
-
-### Option B: from source
+### Run from source
 Requires Node.js 18 or newer.
 
 ```bash
@@ -27,7 +23,6 @@ npm install
 npm run dev          # opens the app at http://localhost:5173
 npm test             # runs every test case, writes docs/TEST_RESULTS.md
 npm run build        # production build into dist/
-npm run standalone   # rebuilds the single-file HTML in dist-standalone/
 ```
 
 ---
@@ -35,8 +30,7 @@ npm run standalone   # rebuilds the single-file HTML in dist-standalone/
 ## 2. How to use it
 
 ### System panel (left)
-- **Examples**: every test case from section 4 of the brief, the worked examples from Lecture 7,
-  and the circuit example.
+- **Examples**: every test case from section 4 of the brief and the circuit example.
 - **Size − / +**: change n (1 to 10 in the editor). Type values straight into the cells.
   The shaded last column is **b**. Fractions such as `1/3` are allowed.
 - **Random**: a random diagonally dominant system of the current size.

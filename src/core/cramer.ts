@@ -5,8 +5,8 @@
 // Determinants are found by elimination with partial pivoting:
 //   det = (product of the pivots) × (−1)^(number of row swaps)
 // Lecture 7: "one would not use Cramer's rule to solve a large system", so it is limited to n ≤ 60.
-import { fmt } from './matrix';
-import { DirectResult, DirectStep, RecordMode, copyOf } from './steps';
+import { fmt } from "./matrix";
+import { DirectResult, DirectStep, RecordMode, copyOf } from "./steps";
 
 export const MAX_CRAMER_N = 60;
 
@@ -48,19 +48,35 @@ export function determinant(M: number[][], tol = 0): number {
   return det;
 }
 
-export function cramer(A: number[][], b: number[], mode: RecordMode = 'full'): DirectResult {
+export function cramer(
+  A: number[][],
+  b: number[],
+  mode: RecordMode = "full",
+): DirectResult {
   const n = A.length;
   const steps: DirectStep[] = [];
-  const save = (M: number[][], s: Omit<DirectStep, 'M'>) => { if (mode === 'full') steps.push({ ...s, M: copyOf(M) }); };
-  const saveMajor = (M: number[][], s: Omit<DirectStep, 'M'>) => { if (mode !== 'none') steps.push({ ...s, M: copyOf(M) }); };
+  const save = (M: number[][], s: Omit<DirectStep, "M">) => {
+    if (mode === "full") steps.push({ ...s, M: copyOf(M) });
+  };
+  const saveMajor = (M: number[][], s: Omit<DirectStep, "M">) => {
+    if (mode !== "none") steps.push({ ...s, M: copyOf(M) });
+  };
 
   // [A | b] for the first picture
   const ab: number[][] = [];
   for (let i = 0; i < n; i++) ab.push([...A[i], b[i]]);
-  saveMajor(ab, { kind: 'start', note: 'Start with A and b' });
+  saveMajor(ab, { kind: "start", note: "Start with A and b" });
 
   if (n > MAX_CRAMER_N) {
-    return { ok: false, x: null, steps, swaps: [], error: `Cramer's rule is limited to n ≤ ${MAX_CRAMER_N} (it needs n + 1 determinants)`, flops: 0, final: ab };
+    return {
+      ok: false,
+      x: null,
+      steps,
+      swaps: [],
+      error: `Cramer's rule is limited to n ≤ ${MAX_CRAMER_N} (it needs n + 1 determinants)`,
+      flops: 0,
+      final: ab,
+    };
   }
 
   // tolerance for a "zero" pivot (same rule as Gaussian elimination): 10 · n · eps · ||A||∞
@@ -76,11 +92,22 @@ export function cramer(A: number[][], b: number[], mode: RecordMode = 'full'): D
   const D = determinant(A, tol);
   let flops = (2 / 3) * n * n * n;
   const Acells: [number, number][] = [];
-  save(A, { kind: 'det', note: `D = det(A) = ${fmt(D)}`, cells: Acells });
+  save(A, { kind: "det", note: `D = det(A) = ${fmt(D)}`, cells: Acells });
 
   if (D === 0) {
-    saveMajor(A, { kind: 'error', note: 'D = 0 — no unique solution (no solution or infinitely many)' });
-    return { ok: false, x: null, steps, swaps: [], error: 'Determinant is zero: no unique solution', flops, final: A };
+    saveMajor(A, {
+      kind: "error",
+      note: "D = 0 — no unique solution (no solution or infinitely many)",
+    });
+    return {
+      ok: false,
+      x: null,
+      steps,
+      swaps: [],
+      error: "Determinant is zero: no unique solution",
+      flops,
+      final: A,
+    };
   }
 
   // ---- D_i: replace column i with b ----
@@ -95,16 +122,30 @@ export function cramer(A: number[][], b: number[], mode: RecordMode = 'full'): D
     }
     const cells: [number, number][] = [];
     for (let i = 0; i < n; i++) cells.push([i, c]);
-    save(Ai, { kind: 'replace', note: `Replace column ${c + 1} with b`, cells, rows: [] });
+    save(Ai, {
+      kind: "replace",
+      note: `Replace column ${c + 1} with b`,
+      cells,
+      rows: [],
+    });
 
     const Di = determinant(Ai);
     flops += (2 / 3) * n * n * n + 1;
     x[c] = Di / D;
     known[c] = x[c];
-    save(Ai, { kind: 'det', note: `D${c + 1} = ${fmt(Di)}  →  x${c + 1} = D${c + 1} / D = ${fmt(x[c])}`, cells, x: known.slice() });
+    save(Ai, {
+      kind: "det",
+      note: `D${c + 1} = ${fmt(Di)}  →  x${c + 1} = D${c + 1} / D = ${fmt(x[c])}`,
+      cells,
+      x: known.slice(),
+    });
     last = Ai;
   }
 
-  saveMajor(mode === 'full' ? last : A, { kind: 'done', note: 'Done — every x found as D_i / D', x: known.slice() });
+  saveMajor(mode === "full" ? last : A, {
+    kind: "done",
+    note: "Done — every x found as D_i / D",
+    x: known.slice(),
+  });
   return { ok: true, x, steps, swaps: [], flops, final: A };
 }

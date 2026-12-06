@@ -125,11 +125,11 @@ export function ExperimentsTab({ sys, valid, iter }: { sys: Sys; valid: boolean;
         <>
           <div className="two">
             <section className="card">
-              <Plot title="Time vs size" xLabel="n (log scale)" yLabel="ms (log scale)" logX logY fileName="time-vs-size.png"
+              <Plot title="Time vs size" xLabel="n (log scale)" yLabel="ms (log scale)" logX logY interactive fileName="time-vs-size.png"
                 series={usedMethods.map((m) => ({ name: methodName(m), color: METHOD_COLOR[m], points: rows.filter((r) => r.method === m && r.timeMs).map((r) => [r.n, r.timeMs!] as [number, number]) }))} />
             </section>
             <section className="card">
-              <Plot title="Forward error vs size" xLabel="n (log scale)" yLabel="error (log scale)" logX logY fileName="error-vs-size.png"
+              <Plot title="Forward error vs size" xLabel="n (log scale)" yLabel="error (log scale)" logX logY interactive fileName="error-vs-size.png"
                 series={usedMethods.map((m) => ({ name: methodName(m), color: METHOD_COLOR[m], points: rows.filter((r) => r.method === m && r.forward !== null).map((r) => [r.n, r.forward!] as [number, number]) }))} />
             </section>
           </div>
