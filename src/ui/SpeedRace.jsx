@@ -16,7 +16,7 @@ function placeLabel(place) {
         place % 10 === 1 ? 'st' : place % 10 === 2 ? 'nd' : place % 10 === 3 ? 'rd' : 'th';
     return `${place}${suffix}`;
 }
-export function SpeedRace({ rows }) {
+export function SpeedRace({ rows, autoStart = false, onComplete, onProgress }) {
     const [speed, setSpeed] = useState(1);
     const [logScale, setLogScale] = useState(false);
     const [elapsed, setElapsed] = useState(0);
@@ -66,11 +66,22 @@ export function SpeedRace({ rows }) {
         lastTime = time;
     }
     const complete = hasRaced && lanes.every((lane) => elapsed >= lane.arrivalMs);
+    const finishedKey = hasRaced
+        ? lanes
+            .filter((lane) => elapsed >= lane.arrivalMs)
+            .sort((a, b) => a.arrivalMs - b.arrivalMs)
+            .map((lane) => lane.method)
+            .join(',')
+        : '';
     useEffect(() => {
         setElapsed(0);
-        setRunning(false);
-        setHasRaced(false);
-    }, [rows]);
+        setHasRaced(autoStart);
+        setRunning(autoStart);
+    }, [rows, autoStart]);
+    useEffect(() => {
+        onComplete?.(complete);
+        onProgress?.(finishedKey ? finishedKey.split(',') : [], complete);
+    }, [complete, finishedKey, onComplete, onProgress]);
     useEffect(() => {
         if (!running)
             return;
@@ -137,6 +148,7 @@ export function SpeedRace({ rows }) {
                 ? lane.arrivalMs > 0 ? Math.min(1, elapsed / lane.arrivalMs) : 1
                 : 0;
             const progress = lane.successful ? fraction : fraction * 0.4;
+            const active = hasRaced && !finished && !crashed && running;
             const position = TRACK_START + progress * (TRACK_FINISH - TRACK_START);
             return (<div className="speed-race-lane" key={lane.method}>
               <div className="speed-race-method" style={{ color: METHOD_COLOR[lane.method] }}>
@@ -146,7 +158,10 @@ export function SpeedRace({ rows }) {
               <div className="speed-race-track-area">
                 <svg className="speed-race-track-svg" viewBox="0 0 1000 42" preserveAspectRatio="none" aria-hidden="true">
                   <line x1={TRACK_START} y1="17" x2={TRACK_FINISH} y2="17" stroke="var(--svg-track, #e4e8f2)" strokeWidth="6" strokeLinecap="round"/>
-                  <line x1={TRACK_START} y1="17" x2={position} y2="17" stroke={METHOD_COLOR[lane.method]} strokeWidth="4" strokeLinecap="round"/>
+                  <line x1={TRACK_START} y1="17" x2={position} y2="17" stroke={METHOD_COLOR[lane.method]} strokeWidth="5" strokeLinecap="round"/>
+                  {active && position > TRACK_START + 12 && (
+                    <line className="race-trail-flow" x1={TRACK_START} y1="17" x2={position} y2="17" stroke="#ffffff" strokeWidth="2" strokeDasharray="6 8" strokeOpacity="0.7"/>
+                  )}
                   {Array.from({ length: 16 }, (_, i) => {
                     const col = i % 2, row = Math.floor(i / 2);
                     return (<rect key={i} x={TRACK_FINISH - 4 + col * 4} y={4 + row * 4} width="4" height="4" fill={(col + row) % 2 === 0 ? 'var(--svg-checker-dark, #25283a)' : 'var(--svg-checker-light, #fff)'}/>);
@@ -154,7 +169,10 @@ export function SpeedRace({ rows }) {
                 </svg>
                 <span className="speed-race-marker start">START</span>
                 <span className="speed-race-marker finish">FINISH</span>
-                <span className={`speed-race-ball${crashed ? ' crashed' : ''}`} style={{ left: `${(position / 1000) * 100}%`, backgroundColor: crashed ? '#dc2626' : METHOD_COLOR[lane.method] }} aria-label={lane.name}/>
+                <span className={`speed-race-ball${crashed ? ' crashed' : ''}${active ? ' active' : ''}${finished ? ' finished' : ''}`} style={{ left: `${(position / 1000) * 100}%`, backgroundColor: crashed ? '#dc2626' : METHOD_COLOR[lane.method], color: METHOD_COLOR[lane.method] }} aria-label={lane.name}/>
+                {active && (<span className="speed-race-place muted">
+                    <span>{Math.round(progress * 100)}%</span>
+                  </span>)}
                 {finished && (<span className="speed-race-place">
                     <b>{placeLabel(places.get(lane.method) ?? 0)}</b>
                     <span>{formatTime(lane.row.timeMs)}</span>

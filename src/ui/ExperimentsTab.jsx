@@ -12,7 +12,7 @@ import { IconDownload } from './Icons';
 import { METHOD_COLOR } from './colors';
 import { parseIter } from './iterSettings';
 const SIZES = [5, 10, 25, 50, 100, 150, 200, 300];
-const sleep = () => new Promise((r) => setTimeout(r, 0));
+const sleep = (ms = 180) => new Promise((r) => setTimeout(r, ms));
 export function ExperimentsTab({ sys, valid, iter }) {
     const [kind, setKind] = useState('tridiagonal');
     const [sizes, setSizes] = useState([10, 25, 50, 100, 200]);
@@ -30,7 +30,7 @@ export function ExperimentsTab({ sys, valid, iter }) {
             const t = generate(kind, n, 1);
             for (const m of methods) {
                 setProgress(`n = ${n} · ${methodName(m)}`);
-                await sleep();
+                await sleep(180);
                 const r = runMethod(m, t.A, t.b, 'none', { ...opts, x0: undefined, keepVectors: false });
                 const usable = r.x && r.x.every(Number.isFinite);
                 const met = usable ? computeMetrics(t.A, t.b, r.x, t.xTrue) : null;
@@ -110,10 +110,10 @@ export function ExperimentsTab({ sys, valid, iter }) {
       {rows && rows.length > 0 && (<>
           <div className="two">
             <section className="card">
-              <Plot title="Time vs size" xLabel="n (log scale)" yLabel="ms (log scale)" logX logY interactive fileName="time-vs-size.png" series={usedMethods.map((m) => ({ name: methodName(m), color: METHOD_COLOR[m], points: rows.filter((r) => r.method === m && r.timeMs).map((r) => [r.n, r.timeMs]) }))}/>
+              <Plot title="Time vs size" xLabel="n (log scale)" yLabel="ms (log scale)" logX logY interactive xDomain={sizes.length >= 2 ? [Math.min(...sizes), Math.max(...sizes)] : undefined} fileName="time-vs-size.png" series={usedMethods.map((m) => ({ name: methodName(m), color: METHOD_COLOR[m], points: rows.filter((r) => r.method === m && r.timeMs).map((r) => [r.n, r.timeMs]) }))}/>
             </section>
             <section className="card">
-              <Plot title="Forward error vs size" xLabel="n (log scale)" yLabel="error (log scale)" logX logY interactive fileName="error-vs-size.png" series={usedMethods.map((m) => ({ name: methodName(m), color: METHOD_COLOR[m], points: rows.filter((r) => r.method === m && r.forward !== null).map((r) => [r.n, r.forward]) }))}/>
+              <Plot title="Forward error vs size" xLabel="n (log scale)" yLabel="error (log scale)" logX logY interactive xDomain={sizes.length >= 2 ? [Math.min(...sizes), Math.max(...sizes)] : undefined} fileName="error-vs-size.png" series={usedMethods.map((m) => ({ name: methodName(m), color: METHOD_COLOR[m], points: rows.filter((r) => r.method === m && r.forward !== null).map((r) => [r.n, r.forward]) }))}/>
             </section>
           </div>
           <section className="card">

@@ -197,7 +197,7 @@ function buildHandles(A, b, v, prev) {
   return out;
 }
 
-export function Graph2D({ A, b, kind, point, onEdit }) {
+export function Graph2D({ A, b, kind, point, trace, traceKey, onEdit }) {
   const ref = useRef(null);
   const dragRef = useRef(null);
   const handleDragRef = useRef(null);
@@ -314,6 +314,16 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
       statusText = 'No solution! The lines are parallel';
     }
   }
+
+  const hasTrace = Array.isArray(trace) && trace.length >= 2;
+  const tracePts = hasTrace ? trace.map(([x, y]) => [sx(x), sy(y)]) : [];
+  let traceLen = 0;
+  for (let i = 1; i < tracePts.length; i++) {
+    traceLen += Math.hypot(tracePts[i][0] - tracePts[i - 1][0], tracePts[i][1] - tracePts[i - 1][1]);
+  }
+  const tracePath = hasTrace
+    ? tracePts.map(([px, py], i) => `${i === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ')
+    : '';
 
   return (
     <div className="plot graph2d">
@@ -442,8 +452,45 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
               />
             ) : null,
           )}
+          {hasTrace && traceLen > 0 && (
+            <g key={`trace-${traceKey ?? trace.length}`}>
+              <path
+                className="g2-trace-path"
+                d={tracePath}
+                fill="none"
+                stroke="#0d9488"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{ '--trace-len': `${Math.ceil(traceLen)}` }}
+              />
+              {tracePts.slice(0, 40).map(([px, py], idx) => (
+                <circle
+                  key={idx}
+                  className="g2-trace-dot"
+                  cx={px}
+                  cy={py}
+                  r={idx === 0 ? 4.5 : 3}
+                  fill={idx === 0 ? '#0284c7' : '#0d9488'}
+                  stroke="var(--svg-bg, #ffffff)"
+                  strokeWidth={1.5}
+                  style={{ animationDelay: `${Math.min(1.1, (idx / Math.max(1, tracePts.length - 1)) * 1.1)}s` }}
+                />
+              ))}
+              <text
+                x={tracePts[0][0] + 7}
+                y={tracePts[0][1] - 7}
+                fontSize={10}
+                fontWeight={700}
+                fill="#0284c7"
+              >
+                x⁰
+              </text>
+            </g>
+          )}
           {point && kind === 'unique' && (
             <g>
+              <circle className="g2-target-pulse" cx={sx(point[0])} cy={sy(point[1])} r={10} fill="none" stroke="#f59e0b" strokeWidth={2} />
               <circle cx={sx(point[0])} cy={sy(point[1])} r={6} fill="#f59e0b" stroke="var(--svg-bg, #ffffff)" strokeWidth={2} />
               <text x={sx(point[0]) + 9} y={sy(point[1]) - 9} fontSize={12} fontWeight={600} fill="var(--ink, #1e2433)">
                 ({fmt(point[0], 3)}, {fmt(point[1], 3)})
@@ -466,7 +513,17 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
             pair
               ? pair.map((pt, j) => {
                   const active = activeHandle?.lineIdx === i && activeHandle?.dotIdx === j;
-                  return (
+                  const hasTrace = Array.isArray(trace) && trace.length >= 2;
+  const tracePts = hasTrace ? trace.map(([x, y]) => [sx(x), sy(y)]) : [];
+  let traceLen = 0;
+  for (let i = 1; i < tracePts.length; i++) {
+    traceLen += Math.hypot(tracePts[i][0] - tracePts[i - 1][0], tracePts[i][1] - tracePts[i - 1][1]);
+  }
+  const tracePath = hasTrace
+    ? tracePts.map(([px, py], i) => `${i === 0 ? 'M' : 'L'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ')
+    : '';
+
+  return (
                     <g
                       key={`h-${i}-${j}`}
                       style={{ cursor: active ? 'grabbing' : 'grab', touchAction: 'none' }}
@@ -509,6 +566,7 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
       <div className={`chip ${statusTone}`}>{statusText}</div>
       <div className="legend col">
         {A.map((_, i) => <span key={i}><i style={{ background: COLORS[i] }} />{label(i)}</span>)}
+        {hasTrace && <span><i style={{ background: '#0d9488' }} />Iteration path (x⁰ → x*)</span>}
         <span className="muted small">
           Drag the round dots on any line to reshape · Click to pin a point
         </span>

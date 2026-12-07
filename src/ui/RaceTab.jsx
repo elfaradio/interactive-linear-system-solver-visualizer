@@ -53,6 +53,7 @@ function WinnerBanner({ results }) {
 }
 export function RaceTab({ sys, valid, iter }) {
     const [results, setResults] = useState(null);
+    const [raceSeed, setRaceSeed] = useState(0);
     const n = sys.A.length;
     const parsed = useMemo(() => parseIter(iter, n), [iter, n]);
     const total = results
@@ -66,6 +67,11 @@ export function RaceTab({ sys, valid, iter }) {
         setResults(null);
         player.reset();
     }, [sys, valid]);
+    useEffect(() => {
+        if (raceSeed > 0 && results && !player.playing) {
+            player.toggle();
+        }
+    }, [raceSeed]);
     const startRace = () => {
         if (!valid || !parsed.opts)
             return;
@@ -76,6 +82,7 @@ export function RaceTab({ sys, valid, iter }) {
         };
         player.reset();
         setResults(next);
+        setRaceSeed((s) => s + 1);
     };
     const renderLane = (id, result, name) => {
         const laneIndex = Math.min(player.idx, result.history.length - 1);
@@ -90,14 +97,27 @@ export function RaceTab({ sys, valid, iter }) {
         const y = LANE_Y[id];
         const wobble = result.termination === 'diverging' && !failed &&
             !!record && record.residual > (result.history[0]?.residual ?? 0);
+        const active = player.playing && !finished && !failed && !cannotStart;
+        const trailW = Math.max(0, runnerX - START_X);
         return (<g key={id}>
         <text x="8" y={y + 5} fill={METHOD_COLOR[id]} fontSize="15" fontWeight="700">{name}</text>
         <line x1={START_X} y1={y} x2={FINISH_X} y2={y} stroke="var(--svg-track, #e5e8f0)" strokeWidth="7" strokeLinecap="round"/>
-        <line x1={START_X} y1={y} x2={runnerX} y2={y} stroke={METHOD_COLOR[id]} strokeWidth="4" strokeLinecap="round" opacity=".55"/>
+        <rect className="race-trail-bar" x={START_X} y={y - 2.5} width={trailW} height={5} rx={2.5} fill={METHOD_COLOR[id]} opacity={0.55}/>
+        {active && trailW > 8 && (
+          <line className="race-trail-flow" x1={START_X} y1={y} x2={runnerX} y2={y} stroke="#ffffff" strokeWidth="2" strokeDasharray="5 7" strokeOpacity="0.65"/>
+        )}
         {checkedFinishLine(y)}
         <g className="race-runner-position" transform={`translate(${runnerX} ${y})`}>
-          <circle className={`race-runner${failed ? ' crashed' : ''}${wobble ? ' wobble' : ''}`} cx="0" cy="0" r="14" fill={failed ? '#dc2626' : METHOD_COLOR[id]} stroke="var(--card, #fff)" strokeWidth="3"/>
+          {active && <circle className="race-pulse-ring" cx="0" cy="0" r="19" fill="none" stroke={METHOD_COLOR[id]} strokeWidth="2"/>}
+          {finished && <circle className="race-finish-ring" cx="0" cy="0" r="20" fill="none" stroke="#15803d" strokeWidth="2.5"/>}
+          <circle className={`race-runner${failed ? ' crashed' : ''}${wobble ? ' wobble' : ''}`} cx="0" cy="0" r="15" fill={failed ? '#dc2626' : METHOD_COLOR[id]} stroke="var(--card, #fff)" strokeWidth="3"/>
+          <text x="0" y="3.5" textAnchor="middle" fill="#ffffff" fontSize="10" fontWeight="800" fontFamily="ui-monospace, Menlo, monospace">
+            {record?.k ?? 0}
+          </text>
         </g>
+        <text x={FINISH_X + 14} y={y + 4} fill="var(--muted, #7b8191)" fontSize="11" fontWeight="700" fontFamily="ui-monospace, Menlo, monospace">
+          {Math.round(progress * 100)}%
+        </text>
         <text x={START_X} y={y + 29} textAnchor="middle" fill="var(--muted, #7b8191)" fontSize="10">START</text>
         <text x={FINISH_X} y={y + 29} textAnchor="middle" fill="var(--muted, #7b8191)" fontSize="10">FINISH</text>
         <text x={START_X} y={y + 45} fill="var(--muted, #747b8b)" fontSize="11">

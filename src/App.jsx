@@ -10,7 +10,7 @@ import { ExperimentsTab } from './ui/ExperimentsTab';
 import { CircuitTab } from './ui/CircuitTab';
 import { RaceTab } from './ui/RaceTab';
 import { DEFAULT_ITER } from './ui/iterSettings';
-import { IconMoon, IconSun } from './ui/Icons';
+import { IconMoon, IconSun, LogoAxb } from './ui/Icons';
 function readInitialTheme() {
     try {
         return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
@@ -20,13 +20,73 @@ function readInitialTheme() {
     }
 }
 const TABS = [
-    { id: 'solve', label: 'Solve' },
-    { id: 'compare', label: 'Compare' },
-    { id: 'race', label: 'Playground' },
-    { id: 'experiments', label: 'Experiments' },
-    { id: 'circuit', label: 'Circuit' },
+    { id: 'solve', label: 'Solve', desc: 'Step-by-step elimination & iterative trace' },
+    { id: 'compare', label: 'Compare', desc: 'Accuracy, speed & convergence side-by-side' },
+    { id: 'race', label: 'Playground', desc: 'Live method race & interactive exploration' },
+    { id: 'experiments', label: 'Experiments', desc: 'Conditioning, pivoting & convergence labs' },
+    { id: 'circuit', label: 'Circuit', desc: 'DC nodal analysis mapped to Ax = b' },
 ];
 const toCells = (s) => s.A.map((row, i) => [...row.map(String), String(s.b[i])]);
+function recommendMethod(A, cls, conv) {
+    if (!cls)
+        return null;
+    if (cls.kind === 'none') {
+        return {
+            method: 'gauss',
+            title: 'Gaussian Elimination',
+            reason: 'Inconsistent system — direct elimination shows the contradiction clearly.',
+            tone: 'red',
+        };
+    }
+    if (cls.kind === 'infinite') {
+        return {
+            method: 'gauss-jordan',
+            title: 'Gauss–Jordan (RREF)',
+            reason: 'Infinitely many solutions — RREF reveals free variables & parametric form.',
+            tone: 'amber',
+        };
+    }
+    const hasZeroDiag = A.some((row, i) => row[i] === 0);
+    if (hasZeroDiag) {
+        return {
+            method: 'gauss',
+            title: 'Gaussian Elimination',
+            reason: 'Zero on diagonal — needs pivoting; unpivoted iterative methods fail.',
+            tone: 'amber',
+        };
+    }
+    if (cls.illConditioned) {
+        return {
+            method: 'gauss',
+            title: 'Gaussian Elimination',
+            reason: 'Ill-conditioned matrix — direct pivoting minimizes rounding error.',
+            tone: 'amber',
+        };
+    }
+    if (conv?.dominance === 'strict') {
+        const rhoText = conv.rhoGaussSeidel !== null ? ` (ρ ≈ ${conv.rhoGaussSeidel.toFixed(2)})` : '';
+        return {
+            method: 'gauss-seidel',
+            title: 'Gauss–Seidel',
+            reason: `Strictly diagonally dominant${rhoText} — guaranteed fast convergence.`,
+            tone: 'green',
+        };
+    }
+    if (conv?.rhoGaussSeidel !== null && conv?.rhoGaussSeidel !== undefined && conv.rhoGaussSeidel < 1) {
+        return {
+            method: 'gauss-seidel',
+            title: 'Gauss–Seidel',
+            reason: `Spectral radius ρ(T) ≈ ${conv.rhoGaussSeidel.toFixed(2)} < 1 — converges without strict dominance.`,
+            tone: 'blue',
+        };
+    }
+    return {
+        method: 'gauss',
+        title: 'Gaussian Elimination',
+        reason: 'Not diagonally dominant (ρ ≥ 1) — iterative methods may diverge; direct pivoting is safest.',
+        tone: 'blue',
+    };
+}
 export default function App() {
     const first = presets()[0];
     const [sys, setSys] = useState(first);
@@ -92,38 +152,71 @@ export default function App() {
             return { cls: null, conv: null, sug: null };
         const cls = classify(sys.A, sys.b);
         const conv = sys.A.length <= 150 ? convergenceInfo(sys.A) : null;
-        return { cls, conv, sug: null };
+        const sug = recommendMethod(sys.A, cls, conv);
+        return { cls, conv, sug };
     }, [sys, valid]);
-    return (<div className="app">
-      <header className="top">
+    const activeTab = TABS.find((t) => t.id === tab) ?? TABS[0];
+    return (<div className="app shell">
+      <aside className="rail">
         <div className="brand">
-          <div className="logo">Ax=b</div>
+          <div className="logo" title="Ax = b · Linear System Solver">
+            <LogoAxb />
+            <span className="logo-tag">Ax=b</span>
+          </div>
           <div>
-            <h1>Linear System Solver</h1>
-            <span>CSE 4746 · Numerical Methods Lab · Project 03</span>
+            <h1>Linear System</h1>
+            <span>CSE 4746 · Project 03</span>
           </div>
         </div>
-        <div className="top-actions">
-          <nav className="tabs">
-            {TABS.map((t) => (<button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>))}
-          </nav>
+
+        <nav className="tabs" aria-label="Workspace sections">
+          {TABS.map((t) => (
+            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+              <span className="tab-dot" aria-hidden="true" />
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="rail-foot">
+          <div className="rail-meta">
+            <span className="muted small">Active System</span>
+            <strong>{sys.A.length} × {sys.A.length} · {sys.name}</strong>
+          </div>
           <button type="button" className="btn theme-toggle" onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))} aria-pressed={theme === 'dark'} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to black mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to black mode'}>
             {theme === 'dark' ? <IconSun size={16}/> : <IconMoon size={16}/>}
-            <span>{theme === 'dark' ? 'Light' : 'Black'}</span>
+            <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
           </button>
         </div>
-      </header>
+      </aside>
 
-      <main className={tab === 'circuit' ? 'single' : 'layout'}>
-        {tab !== 'circuit' && (<SystemPanel sys={sys} cells={cells} valid={valid} message={message} errCells={errCells} cls={analysis.cls} conv={analysis.conv} suggestion={analysis.sug} presetId={presetId} onPreset={(id) => { const p = presets().find((x) => x.id === id); if (p)
-            load(p, id); }} onLoad={(s) => load(s)} onCells={onCells} onImportError={(m) => setMessage(m)}/>)}
-        <div className="content">
-          {tab === 'solve' && (<SolveTab sys={sys} version={version} valid={valid} cls={analysis.cls} conv={analysis.conv} method={method} setMethod={setMethod} suggested={null} iter={iter} setIter={setIter} onEdit={(A, b) => onCells(A.map((row, i) => [String(row[0]), String(row[1]), String(b[i])]), 'Dragged')}/>)}
-          {tab === 'compare' && <CompareTab sys={sys} version={version} valid={valid} iter={iter}/>}
-          {tab === 'race' && <RaceTab sys={sys} valid={valid} iter={iter}/>}
-          {tab === 'experiments' && <ExperimentsTab sys={sys} valid={valid} iter={iter}/>}
-          {tab === 'circuit' && <CircuitTab onOpen={(s) => { load(s, 'circuit'); setTab('solve'); }}/>}
-        </div>
-      </main>
+      <div className="workspace">
+        <header className="topbar">
+          <div>
+            <h2 className="topbar-title">{activeTab.label}</h2>
+            <p className="topbar-desc">{activeTab.desc}</p>
+          </div>
+          <div className="topbar-badges">
+            <span className="pill">{sys.A.length} × {sys.A.length} Matrix</span>
+            {analysis.cls && (
+              <span className={`pill ${analysis.cls.kind === 'unique' ? 'ok' : analysis.cls.kind === 'none' ? 'bad' : 'warn'}`}>
+                {analysis.cls.kind === 'unique' ? 'Unique Solution' : analysis.cls.kind === 'none' ? 'No Solution' : 'Infinite Solutions'}
+              </span>
+            )}
+          </div>
+        </header>
+
+        <main className={tab === 'circuit' ? 'single' : 'layout'}>
+          <div className="content">
+            {tab === 'solve' && (<SolveTab sys={sys} version={version} valid={valid} cls={analysis.cls} conv={analysis.conv} method={method} setMethod={setMethod} suggested={analysis.sug} iter={iter} setIter={setIter} onEdit={(A, b) => onCells(A.map((row, i) => [String(row[0]), String(row[1]), String(b[i])]), 'Dragged')}/>)}
+            {tab === 'compare' && <CompareTab sys={sys} version={version} valid={valid} iter={iter}/>}
+            {tab === 'race' && <RaceTab sys={sys} valid={valid} iter={iter}/>}
+            {tab === 'experiments' && <ExperimentsTab sys={sys} valid={valid} iter={iter}/>}
+            {tab === 'circuit' && <CircuitTab onOpen={(s) => { load(s, 'circuit'); setTab('solve'); }}/>}
+          </div>
+          {tab !== 'circuit' && (<SystemPanel sys={sys} cells={cells} valid={valid} message={message} errCells={errCells} cls={analysis.cls} conv={analysis.conv} suggestion={analysis.sug} presetId={presetId} onPreset={(id) => { const p = presets().find((x) => x.id === id); if (p)
+              load(p, id); }} onLoad={(s) => load(s)} onCells={onCells} onImportError={(m) => setMessage(m)}/>)}
+        </main>
+      </div>
     </div>);
 }

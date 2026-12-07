@@ -93,10 +93,32 @@ export function CircuitTab({ onOpen }) {
           {[0, 1, 2].map((k) => {
             const cx = (xs[k] + xs[k + 1]) / 2, cy = (top + bot) / 2 + 8, r = 30;
             const v = I ? I[k] : null;
-            const color = ['#4f46e5', '#0891b2', '#db2777'][k];
+            const active = v !== null && Math.abs(v) > 1e-6;
+            const cw = v === null || v >= 0;
+            const dur = active ? `${Math.max(1.4, Math.min(6, 3.6 / Math.max(0.25, Math.abs(v)))).toFixed(2)}s` : undefined;
+            const color = ['#0d9488', '#0284c7', '#db2777'][k];
             return (<g key={k}>
-                <path d={`M${cx - r},${cy} A${r},${r} 0 1 1 ${cx},${cy + r}`} fill="none" stroke={color} strokeWidth={2.2}/>
-                <path d={`M${cx},${cy + r} l9,-6 l0,12 z`} fill={color}/>
+                {active && (
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r + 7}
+                    fill="none"
+                    stroke={color}
+                    strokeOpacity={0.28}
+                    strokeWidth={1.6}
+                    strokeDasharray="4 6"
+                    className={cw ? 'circuit-flow-cw' : 'circuit-flow-ccw'}
+                    style={{ animationDuration: dur }}
+                  />
+                )}
+                <g
+                  className={active ? (cw ? 'circuit-spin-cw' : 'circuit-spin-ccw') : undefined}
+                  style={{ transformOrigin: `${cx}px ${cy}px`, animationDuration: dur }}
+                >
+                  <path d={`M${cx - r},${cy} A${r},${r} 0 1 1 ${cx},${cy + r}`} fill="none" stroke={color} strokeWidth={2.2}/>
+                  <path d={cw ? `M${cx},${cy + r} l9,-6 l0,12 z` : `M${cx},${cy + r} l-9,-6 l0,12 z`} fill={color}/>
+                </g>
                 <text x={cx} y={cy - 2} textAnchor="middle" fontSize={13} fontWeight={700} fill={color}>I{k + 1}</text>
                 <text x={cx} y={cy + 14} textAnchor="middle" fontSize={11} fill={color}>{v === null ? '?' : `${fmt(v, 4)} A`}</text>
               </g>);

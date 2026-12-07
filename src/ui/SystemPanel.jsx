@@ -142,6 +142,13 @@ export function SystemPanel(p) {
             {p.conv && (<div className="facts">
                 <span>diagonally dominant <b>{p.conv.dominance === 'strict' ? 'yes' : p.conv.dominance === 'weak' ? 'weakly' : 'no'}</b></span>
               </div>)}
+            {p.suggestion && (<div className={`recommend-box ${p.suggestion.tone}`}>
+                <div className="recommend-head">
+                  <span className="recommend-label">Recommended Method</span>
+                  <strong>{p.suggestion.title}</strong>
+                </div>
+                <p className="recommend-reason">{p.suggestion.reason}</p>
+              </div>)}
           </>) : null}
       </div>
     </section>);

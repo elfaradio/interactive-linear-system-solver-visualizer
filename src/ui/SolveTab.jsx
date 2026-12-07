@@ -133,6 +133,18 @@ export function SolveTab(p) {
             })}
         </div>
 
+        {p.suggested && (<div className={`recommend-bar ${p.suggested.tone}`}>
+            <div className="recommend-bar-text">
+              <span className="chip soft">Best fit: {p.suggested.title}</span>
+              <span className="muted small">{p.suggested.reason}</span>
+            </div>
+            {p.method !== p.suggested.method && (
+              <button type="button" className="btn ghost small" onClick={() => p.setMethod(p.suggested.method)}>
+                Use {p.suggested.title}
+              </button>
+            )}
+          </div>)}
+
         {iterative && (<div className="iter-settings">
             <label>Initial guess<input value={p.iter.x0} placeholder="0" onChange={(e) => p.setIter({ ...p.iter, x0: e.target.value })}/></label>
             <label>Abs. tolerance<input value={p.iter.atol} onChange={(e) => p.setIter({ ...p.iter, atol: e.target.value })}/></label>
@@ -172,11 +184,21 @@ export function SolveTab(p) {
       {run && run.out.direct && <DirectView run={run.out} n={n} runKey={run.key} onEnd={setAtEnd}/>}
       {run && run.out.iter && <IterativeView run={run.out} n={n} runKey={run.key} target={target} onEnd={setAtEnd}/>}
 
-      <div className={n === 2 ? 'two' : ''}>
-        {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs}/>}
-        {run && !atEnd && <section className="card hint-card"><span className="muted">Press <b>Start</b> or <b>Next</b> to walk through the steps. The result appears at the end.</span></section>}
-        {n === 2 && p.valid && p.cls && (<section className="card"><Graph2D A={p.sys.A} b={p.sys.b} kind={p.cls.kind} point={p.cls.kind === 'unique' ? (run?.out.ok ? run.out.x : null) ?? solve2(p.sys.A, p.sys.b) : null} onEdit={p.onEdit}/></section>)}
-      </div>
+      {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs}/>}
+      {run && !atEnd && <section className="card hint-card"><span className="muted">Press <b>Start</b> or <b>Next</b> to walk through the steps. The result appears at the end.</span></section>}
+      {n === 2 && p.valid && p.cls && (
+        <section className="card graph-card">
+          <Graph2D
+            A={p.sys.A}
+            b={p.sys.b}
+            kind={p.cls.kind}
+            point={p.cls.kind === 'unique' ? (run?.out.ok ? run.out.x : null) ?? solve2(p.sys.A, p.sys.b) : null}
+            trace={run?.out?.iter?.history?.map((h) => h.x).filter((x) => Array.isArray(x) && x.length === 2 && Number.isFinite(x[0]) && Number.isFinite(x[1]))}
+            traceKey={run?.key}
+            onEdit={p.onEdit}
+          />
+        </section>
+      )}
     </div>);
 }
 /** Direct 2×2 solve for the graph marker (Cramer's rule, Lecture 7). */

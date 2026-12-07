@@ -1,5 +1,5 @@
 // Compare all five methods on the same A, b, precision, initial guess and stopping rule.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { fmt, formatTime } from '../core/matrix';
 import { compareAll, methodName } from '../core/solve';
 import { downloadCSV } from '../report/export';
@@ -12,18 +12,33 @@ function kb(b) { return b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b 
 export function CompareTab({ sys, version, valid, iter }) {
     const [rows, setRows] = useState(null);
     const [busy, setBusy] = useState(false);
+    const [raceComplete, setRaceComplete] = useState(false);
+    const [finishedOrder, setFinishedOrder] = useState([]);
     const n = sys.A.length;
     const parsed = parseIter(iter, n);
-    useEffect(() => setRows(null), [version]);
+    useEffect(() => {
+        setRows(null);
+        setRaceComplete(false);
+        setFinishedOrder([]);
+    }, [version]);
+    const onRaceProgress = useCallback((ids, done) => {
+        setFinishedOrder(ids);
+        setRaceComplete(done);
+    }, []);
     const run = () => {
         if (!parsed.opts)
             return;
         setBusy(true);
+        setRaceComplete(false);
+        setFinishedOrder([]);
         setTimeout(() => {
             setRows(compareAll(sys.A, sys.b, sys.xTrue, parsed.opts));
             setBusy(false);
         }, 20);
     };
+    const visibleRows = rows
+        ? finishedOrder.map((id) => rows.find((r) => r.method === id)).filter(Boolean)
+        : [];
     const exportCSV = () => rows && downloadCSV('comparison.csv', [
         ['method', 'status', 'residual', 'relative residual', 'backward error', 'forward error', 'time ms', 'iterations', 'memory bytes (estimated)', 'flops counted', 'row swaps', 'row order'],
         ...rows.map((r) => [methodName(r.method), r.status, r.metrics?.residual, r.metrics?.relResidual, r.metrics?.backwardError, r.metrics?.forwardError,
@@ -38,14 +53,20 @@ export function CompareTab({ sys, version, valid, iter }) {
         <div className="muted small">Same system, double precision. Iterative methods share the initial guess and tolerances from the Solve tab.</div>
         <div className="row">
           <button className="btn primary big" onClick={run} disabled={!valid || busy || !parsed.opts}>{busy ? 'Running…' : 'Run comparison'}</button>
-          {rows && <button className="btn ghost small" onClick={exportCSV}><IconDownload /> Table CSV</button>}
+          {rows && raceComplete && <button className="btn ghost small" onClick={exportCSV}><IconDownload /> Table CSV</button>}
           {parsed.error && <span className="note bad">{parsed.error}</span>}
         </div>
       </section>
 
-      {rows && <SpeedRace rows={rows}/>}
+      {rows && <SpeedRace rows={rows} autoStart onProgress={onRaceProgress}/>}
 
-      {rows && (<>
+      {rows && visibleRows.length === 0 && !raceComplete && (
+        <section className="card hint-card">
+          <span className="muted">🏁 Race in progress — methods will appear in the table as they finish…</span>
+        </section>
+      )}
+
+      {rows && visibleRows.length > 0 && (
           <section className="card">
             <div className="table-wrap">
               <table className="data">
@@ -55,7 +76,7 @@ export function CompareTab({ sys, version, valid, iter }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((r) => (<tr key={r.method}>
+                  {visibleRows.map((r) => (<tr key={r.method} className="table-row-enter">
                       <td><i className="dot" style={{ background: METHOD_COLOR[r.method] }}/>{methodName(r.method)}</td>
                       <td><span className={`chip ${r.ok ? 'green' : 'red'} soft`}>{r.status}</span></td>
                       <td>{fmt(r.metrics?.residual)}</td>
@@ -70,6 +91,9 @@ export function CompareTab({ sys, version, valid, iter }) {
             </div>
             <div className="muted tiny-text">* estimated from array sizes. Time = computation only, median of 5 repeated batches.</div>
           </section>
+      )}
+
+      {rows && raceComplete && (
           <div className="two">
             <section className="card">
               <BarChart title="Time" fileName="compare-time.png" bars={rows.map((r) => ({ label: methodName(r.method), value: r.timeMs, color: METHOD_COLOR[r.method], text: formatTime(r.timeMs) }))}/>
@@ -78,6 +102,6 @@ export function CompareTab({ sys, version, valid, iter }) {
               <BarChart title="Residual (log scale)" log fileName="compare-residual.png" bars={rows.map((r) => ({ label: methodName(r.method), value: r.metrics?.residual ?? null, color: METHOD_COLOR[r.method], text: r.metrics ? fmt(r.metrics.residual) : '—' }))}/>
             </section>
           </div>
-        </>)}
+      )}
     </div>);
 }
