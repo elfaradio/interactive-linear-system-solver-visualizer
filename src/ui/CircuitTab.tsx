@@ -45,14 +45,14 @@ export function CircuitTab({ onOpen }: { onOpen: (s: Sys) => void }) {
 
   const W = 640, Ht = 250, top = 40, bot = 210;
   const xs = [60, 240, 420, 600];
-  const stroke = '#1e2433';
+  const stroke = 'var(--ink, #1e2433)';
 
   return (
     <div className="stack">
       <section className="card">
         <div className="card-title"><h2>Circuit: loop currents</h2><span className="muted small">Mesh analysis</span></div>
         <svg viewBox={`0 0 ${W} ${Ht}`} className="circuit" fontFamily="Inter, system-ui, sans-serif">
-          <rect width={W} height={Ht} fill="#fff" />
+          <rect width={W} height={Ht} fill="var(--svg-bg, #ffffff)" />
           {/* wires */}
           <g stroke={stroke} strokeWidth={2} fill="none">
             {/* top wire with R1 R2 R3 */}
@@ -92,7 +92,7 @@ export function CircuitTab({ onOpen }: { onOpen: (s: Sys) => void }) {
             })}
           </g>
           {/* labels */}
-          <g fontSize={13} fill="#374151" fontWeight={600}>
+          <g fontSize={13} fill="var(--svg-ink, #374151)" fontWeight={600}>
             {['R1', 'R2', 'R3'].map((r, k) => <text key={r} x={(xs[k] + xs[k + 1]) / 2} y={top - 14} textAnchor="middle">{r} = {vals[r as keyof CircuitValues]} Ω</text>)}
             <text x={xs[1] + 14} y={(top + bot) / 2 + 4}>R4</text>
             <text x={xs[2] + 14} y={(top + bot) / 2 + 4}>R5</text>

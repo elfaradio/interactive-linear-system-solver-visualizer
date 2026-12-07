@@ -263,27 +263,27 @@ export function Plot({ series, title, xLabel, yLabel, logX, logY, xDomain, yDoma
           if (!dragRef.current) setHover(null);
         } : undefined}
       >
-        <rect x={0} y={0} width={W} height={H} fill="#ffffff" />
+        <rect x={0} y={0} width={W} height={H} fill="var(--svg-bg, #ffffff)" />
         {yt.map((t) => (
           <g key={`y${t}`}>
-            <line x1={m.l} x2={W - m.r} y1={sy(t)} y2={sy(t)} stroke="#e5e7eb" />
-            <text x={m.l - 8} y={sy(t) + 4} fontSize={12} textAnchor="end" fill="#475569">{tickLabel(t, !!logY)}</text>
+            <line x1={m.l} x2={W - m.r} y1={sy(t)} y2={sy(t)} stroke="var(--svg-grid, #e5e7eb)" />
+            <text x={m.l - 8} y={sy(t) + 4} fontSize={12} textAnchor="end" fill="var(--svg-label, #475569)">{tickLabel(t, !!logY)}</text>
           </g>
         ))}
         {xt.filter((t) => t >= x0 - 1e-9 && t <= x1 + 1e-9).map((t) => (
           <g key={`x${t}`}>
-            <line x1={sx(t)} x2={sx(t)} y1={m.t} y2={H - m.b} stroke="#e5e7eb" />
-            <text x={sx(t)} y={H - m.b + 16} fontSize={12} textAnchor="middle" fill="#475569">{tickLabel(t, !!logX)}</text>
+            <line x1={sx(t)} x2={sx(t)} y1={m.t} y2={H - m.b} stroke="var(--svg-grid, #e5e7eb)" />
+            <text x={sx(t)} y={H - m.b + 16} fontSize={12} textAnchor="middle" fill="var(--svg-label, #475569)">{tickLabel(t, !!logX)}</text>
           </g>
         ))}
-        <line x1={m.l} x2={W - m.r} y1={H - m.b} y2={H - m.b} stroke="#64748b" strokeWidth={1.5} />
-        <line x1={m.l} x2={m.l} y1={m.t} y2={H - m.b} stroke="#64748b" strokeWidth={1.5} />
-        <text x={(m.l + W - m.r) / 2} y={H - 6} fontSize={14} fontWeight={650} textAnchor="middle" fill="#1f2937">{xLabel}</text>
-        <text transform={`translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)`} fontSize={14} fontWeight={650} textAnchor="middle" fill="#1f2937">{yLabel}</text>
+        <line x1={m.l} x2={W - m.r} y1={H - m.b} y2={H - m.b} stroke="var(--svg-axis, #64748b)" strokeWidth={1.5} />
+        <line x1={m.l} x2={m.l} y1={m.t} y2={H - m.b} stroke="var(--svg-axis, #64748b)" strokeWidth={1.5} />
+        <text x={(m.l + W - m.r) / 2} y={H - 6} fontSize={14} fontWeight={650} textAnchor="middle" fill="var(--svg-ink, #1f2937)">{xLabel}</text>
+        <text transform={`translate(14 ${(m.t + H - m.b) / 2}) rotate(-90)`} fontSize={14} fontWeight={650} textAnchor="middle" fill="var(--svg-ink, #1f2937)">{yLabel}</text>
         {hline && okY(hline.y) && (
           <g>
-            <line x1={m.l} x2={W - m.r} y1={sy(ty(hline.y))} y2={sy(ty(hline.y))} stroke="#9ca3af" strokeDasharray="5 4" />
-            <text x={W - m.r - 4} y={sy(ty(hline.y)) - 5} fontSize={11} textAnchor="end" fill="#6b7280">{hline.label}</text>
+            <line x1={m.l} x2={W - m.r} y1={sy(ty(hline.y))} y2={sy(ty(hline.y))} stroke="var(--svg-muted, #9ca3af)" strokeDasharray="5 4" />
+            <text x={W - m.r - 4} y={sy(ty(hline.y)) - 5} fontSize={11} textAnchor="end" fill="var(--muted, #6b7280)">{hline.label}</text>
           </g>
         )}
         {pts.map((p, si) => {
@@ -299,17 +299,17 @@ export function Plot({ series, title, xLabel, yLabel, logX, logY, xDomain, yDoma
         })}
         {interactive && active && (
           <g pointerEvents="none">
-            <line x1={active.px} x2={active.px} y1={m.t} y2={H - m.b} stroke="#64748b" strokeDasharray="4 4" />
-            <line x1={m.l} x2={W - m.r} y1={active.py} y2={active.py} stroke="#64748b" strokeDasharray="4 4" />
-            <circle cx={active.px} cy={active.py} r={5} fill="#fff" stroke={active.color ?? '#4f46e5'} strokeWidth={2.5} />
+            <line x1={active.px} x2={active.px} y1={m.t} y2={H - m.b} stroke="var(--svg-axis, #64748b)" strokeDasharray="4 4" />
+            <line x1={m.l} x2={W - m.r} y1={active.py} y2={active.py} stroke="var(--svg-axis, #64748b)" strokeDasharray="4 4" />
+            <circle cx={active.px} cy={active.py} r={5} fill="var(--svg-bg, #ffffff)" stroke={active.color ?? '#4f46e5'} strokeWidth={2.5} />
             <g transform={`translate(${tooltipX} ${tooltipY})`}>
-              <rect x={0} y={0} width={188} height={38} rx={7} fill="#272448" opacity={0.96} />
-              <text x={8} y={15} fontSize={10} fontWeight={650} fill="#fff">{active.seriesName ?? 'Coordinates'}</text>
-              <text x={8} y={30} fontSize={10} fill="#fff">{xName}: {fmt(active.x, 3)} · {yName}: {fmt(active.y, 3)}</text>
+              <rect x={0} y={0} width={188} height={38} rx={7} fill="var(--svg-tooltip, #272448)" opacity={0.96} />
+              <text x={8} y={15} fontSize={10} fontWeight={650} fill="#ffffff">{active.seriesName ?? 'Coordinates'}</text>
+              <text x={8} y={30} fontSize={10} fill="#ffffff">{xName}: {fmt(active.x, 3)} · {yName}: {fmt(active.y, 3)}</text>
             </g>
           </g>
         )}
-        {empty && <text x={W / 2} y={H / 2} textAnchor="middle" fontSize={13} fill="#9ca3af">No data yet</text>}
+        {empty && <text x={W / 2} y={H / 2} textAnchor="middle" fontSize={13} fill="var(--svg-muted, #9ca3af)">No data yet</text>}
       </svg>
       {interactive && <div className="muted small plot-interaction-hint">Hover for values · click to pin · drag to pan · use +/− to zoom</div>}
       {zeroSkipped && <div className="note">Exact zero values cannot be drawn on a log scale and are left out.</div>}

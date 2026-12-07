@@ -26,16 +26,16 @@ export function BarChart({ bars, title, log, fileName }: { bars: Bar[]; title: s
         )}
       </div>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="plot-svg" fontFamily="Inter, system-ui, sans-serif">
-        <rect x={0} y={0} width={W} height={H} fill="#ffffff" />
+        <rect x={0} y={0} width={W} height={H} fill="var(--svg-bg, #ffffff)" />
         {bars.map((b, i) => {
           const y = m.t + i * rowH;
           const ok = b.value !== null && Number.isFinite(b.value) && (!log || b.value > 0);
           const x2 = ok ? Math.max(m.l + 2, sx(b.value!)) : m.l;
           return (
             <g key={b.label}>
-              <text x={m.l - 8} y={y + rowH / 2 + 4} fontSize={12} textAnchor="end" fill="#374151">{b.label}</text>
-              <rect x={m.l} y={y + 6} width={x2 - m.l} height={rowH - 12} rx={4} fill={ok ? b.color : '#e5e7eb'} />
-              <text x={x2 + 6} y={y + rowH / 2 + 4} fontSize={11} fill="#6b7280">{b.text ?? (ok ? String(b.value) : '—')}</text>
+              <text x={m.l - 8} y={y + rowH / 2 + 4} fontSize={12} textAnchor="end" fill="var(--svg-ink, #374151)">{b.label}</text>
+              <rect x={m.l} y={y + 6} width={x2 - m.l} height={rowH - 12} rx={4} fill={ok ? b.color : 'var(--svg-grid, #e5e7eb)'} />
+              <text x={x2 + 6} y={y + rowH / 2 + 4} fontSize={11} fill="var(--muted, #6b7280)">{b.text ?? (ok ? String(b.value) : '—')}</text>
             </g>
           );
         })}

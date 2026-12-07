@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { classify } from './core/classify';
 import { convergenceInfo } from './core/convergence';
 import { presets } from './core/generators';
@@ -11,6 +11,17 @@ import { ExperimentsTab } from './ui/ExperimentsTab';
 import { CircuitTab } from './ui/CircuitTab';
 import { RaceTab } from './ui/RaceTab';
 import { DEFAULT_ITER, IterSettings } from './ui/iterSettings';
+import { IconMoon, IconSun } from './ui/Icons';
+
+type Theme = 'light' | 'dark';
+
+function readInitialTheme(): Theme {
+  try {
+    return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
 
 type Tab = 'solve' | 'compare' | 'race' | 'experiments' | 'circuit';
 const TABS: { id: Tab; label: string }[] = [
@@ -35,6 +46,16 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('solve');
   const [method, setMethod] = useState<MethodId>('gauss');
   const [iter, setIter] = useState<IterSettings>(DEFAULT_ITER);
+  const [theme, setTheme] = useState<Theme>(readInitialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('theme', theme);
+    } catch {
+      // Ignore storage failures in restricted contexts.
+    }
+  }, [theme]);
 
   const load = (s: Sys, id = '') => {
     setSys(s);
@@ -91,11 +112,24 @@ export default function App() {
             <span>CSE 4746 · Numerical Methods Lab · Project 03</span>
           </div>
         </div>
-        <nav className="tabs">
-          {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
-          ))}
-        </nav>
+        <div className="top-actions">
+          <nav className="tabs">
+            {TABS.map((t) => (
+              <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            className="btn theme-toggle"
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            aria-pressed={theme === 'dark'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to black mode'}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to black mode'}
+          >
+            {theme === 'dark' ? <IconSun size={16} /> : <IconMoon size={16} />}
+            <span>{theme === 'dark' ? 'Light' : 'Black'}</span>
+          </button>
+        </div>
       </header>
 
       <main className={tab === 'circuit' ? 'single' : 'layout'}>

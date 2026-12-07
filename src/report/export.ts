@@ -36,7 +36,7 @@ export function downloadCSV(name: string, rows: Cell[][]): void {
   downloadText(name, toCSV(rows));
 }
 
-/** Render an <svg> element to a PNG file (2× resolution, white background). */
+/** Render an <svg> element to a PNG file (2× resolution, active theme background). */
 export function svgToPng(svg: SVGSVGElement, name: string): void {
   const w = svg.viewBox.baseVal?.width || svg.clientWidth;
   const h = svg.viewBox.baseVal?.height || svg.clientHeight;
@@ -44,7 +44,13 @@ export function svgToPng(svg: SVGSVGElement, name: string): void {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', String(w));
   clone.setAttribute('height', String(h));
-  const data = new XMLSerializer().serializeToString(clone);
+  const styles = getComputedStyle(document.documentElement);
+  const bg = styles.getPropertyValue('--svg-bg').trim() || '#ffffff';
+  const raw = new XMLSerializer().serializeToString(clone);
+  const data = raw.replace(/var\((--[a-zA-Z0-9-]+)(?:,\s*([^)]+))?\)/g, (_, v, fallback) => {
+    const resolved = styles.getPropertyValue(v).trim();
+    return resolved || fallback?.trim() || '';
+  });
   const img = new Image();
   img.onload = () => {
     const scale = 2;
@@ -52,7 +58,7 @@ export function svgToPng(svg: SVGSVGElement, name: string): void {
     canvas.width = w * scale;
     canvas.height = h * scale;
     const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = bg;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.scale(scale, scale);
     ctx.drawImage(img, 0, 0, w, h);

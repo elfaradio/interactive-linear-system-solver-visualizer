@@ -45,7 +45,7 @@ function checkedFinishLine(y: number) {
       y={y - 14 + Math.floor(i / 2) * 4}
       width={4}
       height={4}
-      fill={Math.floor(i / 2) % 2 === i % 2 ? '#202334' : '#fff'}
+      fill={Math.floor(i / 2) % 2 === i % 2 ? 'var(--svg-checker-dark, #202334)' : 'var(--svg-checker-light, #fff)'}
     />
   ));
 }
@@ -124,7 +124,7 @@ export function RaceTab({ sys, valid, iter }: Props) {
     return (
       <g key={id}>
         <text x="8" y={y + 5} fill={METHOD_COLOR[id]} fontSize="15" fontWeight="700">{name}</text>
-        <line x1={START_X} y1={y} x2={FINISH_X} y2={y} stroke="#e5e8f0" strokeWidth="7" strokeLinecap="round" />
+        <line x1={START_X} y1={y} x2={FINISH_X} y2={y} stroke="var(--svg-track, #e5e8f0)" strokeWidth="7" strokeLinecap="round" />
         <line x1={START_X} y1={y} x2={runnerX} y2={y} stroke={METHOD_COLOR[id]} strokeWidth="4" strokeLinecap="round" opacity=".55" />
         {checkedFinishLine(y)}
         <g className="race-runner-position" transform={`translate(${runnerX} ${y})`}>
@@ -134,13 +134,13 @@ export function RaceTab({ sys, valid, iter }: Props) {
             cy="0"
             r="14"
             fill={failed ? '#dc2626' : METHOD_COLOR[id]}
-            stroke="#fff"
+            stroke="var(--card, #fff)"
             strokeWidth="3"
           />
         </g>
-        <text x={START_X} y={y + 29} textAnchor="middle" fill="#7b8191" fontSize="10">START</text>
-        <text x={FINISH_X} y={y + 29} textAnchor="middle" fill="#7b8191" fontSize="10">FINISH</text>
-        <text x={START_X} y={y + 45} fill="#747b8b" fontSize="11">
+        <text x={START_X} y={y + 29} textAnchor="middle" fill="var(--muted, #7b8191)" fontSize="10">START</text>
+        <text x={FINISH_X} y={y + 29} textAnchor="middle" fill="var(--muted, #7b8191)" fontSize="10">FINISH</text>
+        <text x={START_X} y={y + 45} fill="var(--muted, #747b8b)" fontSize="11">
           Iteration {record?.k ?? 0} · residual {fmt(record?.residual)}
         </text>
         {cannotStart && <foreignObject x="440" y={y + 31} width="220" height="28"><div className="race-status-chip amber">Can&apos;t start: zero diagonal</div></foreignObject>}

@@ -165,7 +165,7 @@ export function SpeedRace({ rows }: Props) {
               </div>
               <div className="speed-race-track-area">
                 <svg className="speed-race-track-svg" viewBox="0 0 1000 42" preserveAspectRatio="none" aria-hidden="true">
-                  <line x1={TRACK_START} y1="17" x2={TRACK_FINISH} y2="17" stroke="#e4e8f2" strokeWidth="6" strokeLinecap="round" />
+                  <line x1={TRACK_START} y1="17" x2={TRACK_FINISH} y2="17" stroke="var(--svg-track, #e4e8f2)" strokeWidth="6" strokeLinecap="round" />
                   <line x1={TRACK_START} y1="17" x2={position} y2="17" stroke={METHOD_COLOR[lane.method]} strokeWidth="4" strokeLinecap="round" />
                   {Array.from({ length: 16 }, (_, i) => {
                     const col = i % 2, row = Math.floor(i / 2);
@@ -176,7 +176,7 @@ export function SpeedRace({ rows }: Props) {
                         y={4 + row * 4}
                         width="4"
                         height="4"
-                        fill={(col + row) % 2 === 0 ? '#25283a' : '#fff'}
+                        fill={(col + row) % 2 === 0 ? 'var(--svg-checker-dark, #25283a)' : 'var(--svg-checker-light, #fff)'}
                       />
                     );
                   })}

@@ -133,21 +133,21 @@ export function Graph2D({ A, b, kind, point }: { A: Mat; b: Vec; kind: SystemKin
         <defs>
           <clipPath id="g2clip"><rect x={pad} y={pad} width={S - 2 * pad} height={S - 2 * pad} /></clipPath>
         </defs>
-        <rect x={0} y={0} width={S} height={S} fill="#ffffff" />
+        <rect x={0} y={0} width={S} height={S} fill="var(--svg-bg, #ffffff)" />
         {gridX.map((t) => (
           <g key={t}>
-            <line x1={sx(t)} x2={sx(t)} y1={pad} y2={S - pad} stroke="#f0f2f7" />
-            {t !== 0 && <text x={sx(t)} y={sy(0) + 13} fontSize={9} textAnchor="middle" fill="#9ca3af">{fmt(t, 2)}</text>}
+            <line x1={sx(t)} x2={sx(t)} y1={pad} y2={S - pad} stroke="var(--svg-grid-soft, #f0f2f7)" />
+            {t !== 0 && <text x={sx(t)} y={sy(0) + 13} fontSize={9} textAnchor="middle" fill="var(--svg-muted, #9ca3af)">{fmt(t, 2)}</text>}
           </g>
         ))}
         {gridY.map((t) => (
           <g key={t}>
-            <line x1={pad} x2={S - pad} y1={sy(t)} y2={sy(t)} stroke="#f0f2f7" />
-            {t !== 0 && <text x={sx(0) - 4} y={sy(t) + 3} fontSize={9} textAnchor="end" fill="#9ca3af">{fmt(t, 2)}</text>}
+            <line x1={pad} x2={S - pad} y1={sy(t)} y2={sy(t)} stroke="var(--svg-grid-soft, #f0f2f7)" />
+            {t !== 0 && <text x={sx(0) - 4} y={sy(t) + 3} fontSize={9} textAnchor="end" fill="var(--svg-muted, #9ca3af)">{fmt(t, 2)}</text>}
           </g>
         ))}
-        {lowY <= 0 && highY >= 0 && <line x1={pad} x2={S - pad} y1={sy(0)} y2={sy(0)} stroke="#9ca3af" />}
-        {lo <= 0 && hi >= 0 && <line x1={sx(0)} x2={sx(0)} y1={pad} y2={S - pad} stroke="#9ca3af" />}
+        {lowY <= 0 && highY >= 0 && <line x1={pad} x2={S - pad} y1={sy(0)} y2={sy(0)} stroke="var(--svg-muted, #9ca3af)" />}
+        {lo <= 0 && hi >= 0 && <line x1={sx(0)} x2={sx(0)} y1={pad} y2={S - pad} stroke="var(--svg-muted, #9ca3af)" />}
         <g clipPath="url(#g2clip)">
           {lines.map((l, i) =>
             l ? (
@@ -157,15 +157,15 @@ export function Graph2D({ A, b, kind, point }: { A: Mat; b: Vec; kind: SystemKin
           )}
           {point && kind === 'unique' && (
             <g>
-              <circle cx={sx(point[0])} cy={sy(point[1])} r={6} fill="#f59e0b" stroke="#fff" strokeWidth={2} />
-              <text x={sx(point[0]) + 9} y={sy(point[1]) - 9} fontSize={12} fontWeight={600} fill="#1e2433">
+              <circle cx={sx(point[0])} cy={sy(point[1])} r={6} fill="#f59e0b" stroke="var(--svg-bg, #ffffff)" strokeWidth={2} />
+              <text x={sx(point[0]) + 9} y={sy(point[1]) - 9} fontSize={12} fontWeight={600} fill="var(--ink, #1e2433)">
                 ({fmt(point[0], 3)}, {fmt(point[1], 3)})
               </text>
             </g>
           )}
           {selected && (
             <g>
-              <circle cx={sx(selected.x)} cy={sy(selected.y)} r={7} fill="#ffffff" stroke="#0f766e" strokeWidth={3} />
+              <circle cx={sx(selected.x)} cy={sy(selected.y)} r={7} fill="var(--svg-bg, #ffffff)" stroke="#0f766e" strokeWidth={3} />
               <circle cx={sx(selected.x)} cy={sy(selected.y)} r={2} fill="#0f766e" />
               <g transform={`translate(${sx(selected.x) + 10} ${sy(selected.y) - 10})`}>
                 <rect x={0} y={-16} width={86} height={22} rx={7} fill="#0f766e" />
@@ -177,11 +177,11 @@ export function Graph2D({ A, b, kind, point }: { A: Mat; b: Vec; kind: SystemKin
           )}
           {hover && (
             <g>
-              <line x1={sx(hover.x)} x2={sx(hover.x)} y1={pad} y2={S - pad} stroke="#a5abbb" strokeWidth={1} strokeDasharray="3 4" />
-              <line x1={pad} x2={S - pad} y1={sy(hover.y)} y2={sy(hover.y)} stroke="#a5abbb" strokeWidth={1} strokeDasharray="3 4" />
-              <circle cx={sx(hover.x)} cy={sy(hover.y)} r={5} fill="#ffffff" stroke="#5753d9" strokeWidth={2.5} />
+              <line x1={sx(hover.x)} x2={sx(hover.x)} y1={pad} y2={S - pad} stroke="var(--svg-axis, #a5abbb)" strokeWidth={1} strokeDasharray="3 4" />
+              <line x1={pad} x2={S - pad} y1={sy(hover.y)} y2={sy(hover.y)} stroke="var(--svg-axis, #a5abbb)" strokeWidth={1} strokeDasharray="3 4" />
+              <circle cx={sx(hover.x)} cy={sy(hover.y)} r={5} fill="var(--svg-bg, #ffffff)" stroke="var(--accent, #5753d9)" strokeWidth={2.5} />
               <g transform={`translate(${Math.max(pad + 3, Math.min(S - pad - 101, sx(hover.x) + 10))} ${Math.max(pad + 19, Math.min(S - pad - 4, sy(hover.y) - 10))})`}>
-                <rect x={0} y={-17} width={98} height={23} rx={7} fill="#272448" opacity={0.94} />
+                <rect x={0} y={-17} width={98} height={23} rx={7} fill="var(--svg-tooltip, #272448)" opacity={0.94} />
                 <text x={49} y={-2} fontSize={11} fontWeight={650} textAnchor="middle" fill="#ffffff">
                   ({fmt(hover.x, 3)}, {fmt(hover.y, 3)})
                 </text>
