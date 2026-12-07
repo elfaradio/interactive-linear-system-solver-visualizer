@@ -1,5 +1,5 @@
 // Final answer: solution vector and error / performance numbers.
-import { fmt } from '../core/matrix';
+import { fmt, formatTime } from '../core/matrix';
 import { memoryEstimate, methodName } from '../core/solve';
 import { downloadCSV } from '../report/export';
 import { IconDownload } from './Icons';
@@ -56,7 +56,7 @@ export function ResultCard({ sys, run, metrics, timeMs }) {
           <Tile label="Relative residual" value={fmt(metrics.relResidual)}/>
           <Tile label="Backward error" value={fmt(metrics.backwardError)}/>
           <Tile label="Forward error" value={metrics.forwardError === null ? 'unknown' : fmt(metrics.forwardError)} hint={metrics.forwardError === null ? 'needs known exact x' : undefined}/>
-          <Tile label="Time" value={timeMs === 'pending' ? '…' : timeMs === null ? '—' : `${fmt(timeMs, 3)} ms`} hint="compute only"/>
+          <Tile label="Time" value={timeMs === 'pending' ? '…' : formatTime(timeMs)} hint="compute only"/>
           <Tile label="Memory" value={bytes(memoryEstimate(run.method, n))} hint="estimated"/>
         </div>)}
 

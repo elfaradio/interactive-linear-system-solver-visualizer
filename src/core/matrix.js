@@ -139,3 +139,11 @@ export function fmt(x, digits = 4) {
     const t = s.includes(".") ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
     return t === "-0" ? "0" : t;
 }
+/** Short time formatting: µs (< 0.01 ms) or ms. */
+export function formatTime(ms) {
+    if (ms === null || ms === undefined || !Number.isFinite(ms))
+        return "—";
+    if (ms < 0.01)
+        return `${(ms * 1000).toFixed(2)} µs`;
+    return `${fmt(ms, 3)} ms`;
+}

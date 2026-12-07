@@ -2,7 +2,7 @@
 // observed growth vs theoretical cost, and the effect of the initial guess.
 import { useState } from 'react';
 import { GEN_LABEL, generate, rng } from '../core/generators';
-import { fmt } from '../core/matrix';
+import { fmt, formatTime } from '../core/matrix';
 import { computeMetrics } from '../core/metrics';
 import { METHODS, isIterative, methodName, runMethod, timeMethod } from '../core/solve';
 import { TERMINATION_TEXT } from '../core/iterative';
@@ -141,7 +141,7 @@ export function ExperimentsTab({ sys, valid, iter }) {
                       <td>{r.n}</td>
                       <td><i className="dot" style={{ background: METHOD_COLOR[r.method] }}/>{methodName(r.method)}</td>
                       <td>{r.status}</td>
-                      <td>{r.timeMs === null ? '—' : `${fmt(r.timeMs, 3)} ms`}</td>
+                      <td>{formatTime(r.timeMs)}</td>
                       <td>{fmt(r.residual)}</td>
                       <td>{fmt(r.forward)}</td>
                       <td>{r.iterations ?? '—'}</td>

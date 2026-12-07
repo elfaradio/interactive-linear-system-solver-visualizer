@@ -1,6 +1,6 @@
 // Compare all five methods on the same A, b, precision, initial guess and stopping rule.
 import { useEffect, useState } from 'react';
-import { fmt } from '../core/matrix';
+import { fmt, formatTime } from '../core/matrix';
 import { compareAll, methodName } from '../core/solve';
 import { downloadCSV } from '../report/export';
 import { BarChart } from './BarChart';
@@ -61,7 +61,7 @@ export function CompareTab({ sys, version, valid, iter }) {
                       <td>{fmt(r.metrics?.residual)}</td>
                       <td>{fmt(r.metrics?.backwardError)}</td>
                       <td>{r.metrics?.forwardError === null ? 'unknown' : fmt(r.metrics?.forwardError)}</td>
-                      <td>{r.timeMs === null ? '—' : `${fmt(r.timeMs, 3)} ms`}</td>
+                      <td>{formatTime(r.timeMs)}</td>
                       <td>{r.iterations ?? '—'}</td>
                       <td>{kb(r.memoryBytes)}</td>
                     </tr>))}
@@ -72,7 +72,7 @@ export function CompareTab({ sys, version, valid, iter }) {
           </section>
           <div className="two">
             <section className="card">
-              <BarChart title="Time (ms)" fileName="compare-time.png" bars={rows.map((r) => ({ label: methodName(r.method), value: r.timeMs, color: METHOD_COLOR[r.method], text: r.timeMs === null ? '—' : fmt(r.timeMs, 3) }))}/>
+              <BarChart title="Time" fileName="compare-time.png" bars={rows.map((r) => ({ label: methodName(r.method), value: r.timeMs, color: METHOD_COLOR[r.method], text: formatTime(r.timeMs) }))}/>
             </section>
             <section className="card">
               <BarChart title="Residual (log scale)" log fileName="compare-residual.png" bars={rows.map((r) => ({ label: methodName(r.method), value: r.metrics?.residual ?? null, color: METHOD_COLOR[r.method], text: r.metrics ? fmt(r.metrics.residual) : '—' }))}/>

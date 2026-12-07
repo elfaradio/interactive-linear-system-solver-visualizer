@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { METHODS } from '../core/solve';
-import { fmt } from '../core/matrix';
+import { formatTime } from '../core/matrix';
 import { METHOD_COLOR } from './colors';
 const RACE_MS = 6000;
 const TRACK_START = 20;
@@ -30,14 +30,14 @@ export function SpeedRace({ rows }) {
         });
         const successfulTimes = base
             .filter((lane) => lane.successful)
-            .map((lane) => Number(fmt(lane.row.timeMs, 3)));
+            .map((lane) => lane.row.timeMs);
         const fastest = successfulTimes.length ? Math.min(...successfulTimes) : 0;
         const slowest = successfulTimes.length ? Math.max(...successfulTimes) : 0;
         const raceDuration = RACE_MS / speed;
         return base.map((lane) => {
             if (!lane.successful)
                 return { ...lane, arrivalMs: raceDuration * 0.4 };
-            const time = Number(fmt(lane.row.timeMs, 3));
+            const time = lane.row.timeMs;
             let fraction;
             if (logScale) {
                 const logFastest = Math.log10(Math.max(fastest, Number.MIN_VALUE));
@@ -55,15 +55,15 @@ export function SpeedRace({ rows }) {
     const successfulLanes = lanes.filter((lane) => lane.successful)
         .sort((a, b) => a.row.timeMs - b.row.timeMs);
     const places = new Map();
-    let lastRoundedTime = '';
+    let lastTime = -1;
     let currentPlace = 0;
     for (let i = 0; i < successfulLanes.length; i++) {
         const lane = successfulLanes[i];
-        const roundedTime = fmt(lane.row.timeMs, 3);
-        if (i === 0 || roundedTime !== lastRoundedTime)
+        const time = lane.row.timeMs;
+        if (i === 0 || time !== lastTime)
             currentPlace = i + 1;
         places.set(lane.method, currentPlace);
-        lastRoundedTime = roundedTime;
+        lastTime = time;
     }
     const complete = hasRaced && lanes.every((lane) => elapsed >= lane.arrivalMs);
     useEffect(() => {
@@ -157,7 +157,7 @@ export function SpeedRace({ rows }) {
                 <span className={`speed-race-ball${crashed ? ' crashed' : ''}`} style={{ left: `${(position / 1000) * 100}%`, backgroundColor: crashed ? '#dc2626' : METHOD_COLOR[lane.method] }} aria-label={lane.name}/>
                 {finished && (<span className="speed-race-place">
                     <b>{placeLabel(places.get(lane.method) ?? 0)}</b>
-                    <span>{fmt(lane.row.timeMs, 3)} ms</span>
+                    <span>{formatTime(lane.row.timeMs)}</span>
                   </span>)}
               </div>
               {crashed && <div className="speed-race-failure">💥 {lane.row?.status ?? 'No result'}</div>}
@@ -172,7 +172,7 @@ export function SpeedRace({ rows }) {
                   {index > 0 && ' & '}
                   <strong style={{ color: METHOD_COLOR[lane.method] }}>{lane.name}</strong>
                 </span>))}
-              {' — '}{fmt(fastestTime, 3)} ms
+              {' — '}{formatTime(fastestTime)}
             </b>)}
           <span>Times are computation only, median of repeated runs.</span>
         </div>)}

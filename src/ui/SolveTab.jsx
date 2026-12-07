@@ -1,5 +1,5 @@
 // Solve tab: pick a method, set iteration options, run, watch the steps, read the result.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmt, normInfVec } from '../core/matrix';
 import { computeMetrics } from '../core/metrics';
 import { METHODS, isIterative, runMethod, timeMethod } from '../core/solve';
@@ -10,15 +10,69 @@ import { IterativeView } from './IterativeView';
 import { ResultCard } from './ResultCard';
 import { Graph2D } from './Graph2D';
 import { parseIter } from './iterSettings';
+
+const METHOD_INFO = {
+    gauss: [
+        'Removes variables row by row, then solves from the bottom up.',
+        'Best for: small to medium dense systems.',
+        'Limit: slow for very large systems.',
+    ],
+    'gauss-jordan': [
+        'Clears each column above and below, so x is read directly.',
+        'Best for: finding the inverse or the reduced form.',
+        'Limit: about 50% more work than Gauss.',
+    ],
+    inverse: [
+        'Finds A⁻¹ first, then multiplies it by b.',
+        'Best for: many b\'s with the same A.',
+        'Limit: the most work and the least accurate.',
+    ],
+    cramer: [
+        'Each unknown is a ratio of two determinants.',
+        'Best for: 2×2 and 3×3 systems.',
+        'Limit: very slow for big systems; fails if det = 0.',
+    ],
+    jacobi: [
+        'Guesses x, then improves every value from the previous guess.',
+        'Best for: large, diagonally dominant systems.',
+        'Limit: may not converge.',
+    ],
+    'gauss-seidel': [
+        'Like Jacobi, but uses each new value immediately.',
+        'Best for: same as Jacobi, usually faster.',
+        'Limit: may not converge.',
+    ],
+};
+
 export function SolveTab(p) {
     const n = p.sys.A.length;
     const [run, setRun] = useState(null);
     const [atEnd, setAtEnd] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [openInfo, setOpenInfo] = useState(null);
+    const openItemRef = useRef(null);
     const iterParse = useMemo(() => parseIter(p.iter, n), [p.iter, n]);
     const iterative = isIterative(p.method);
     // a new system or method clears the old result
     useEffect(() => { setRun(null); }, [p.version, p.method]);
+    useEffect(() => {
+        if (!openInfo)
+            return;
+        const onPointerDown = (e) => {
+            if (openItemRef.current && !openItemRef.current.contains(e.target))
+                setOpenInfo(null);
+        };
+        const onKeyDown = (e) => {
+            if (e.key === 'Escape')
+                setOpenInfo(null);
+        };
+        document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('keydown', onKeyDown);
+        return () => {
+            document.removeEventListener('pointerdown', onPointerDown);
+            document.removeEventListener('keydown', onKeyDown);
+        };
+    }, [openInfo]);
     const solve = () => {
         if (!p.valid)
             return;
@@ -54,9 +108,29 @@ export function SolveTab(p) {
     return (<div className="stack">
       <section className="card">
         <div className="methods">
-          {METHODS.map((m) => (<button key={m.id} className={`pill ${p.method === m.id ? 'on' : ''}`} onClick={() => p.setMethod(m.id)}>
-              {m.name}
-            </button>))}
+          {METHODS.map((m) => {
+                const isOpen = openInfo === m.id;
+                const lines = METHOD_INFO[m.id];
+                return (<div key={m.id} className="method-item" ref={isOpen ? openItemRef : null}>
+                <button className={`pill ${p.method === m.id ? 'on' : ''}`} onClick={() => p.setMethod(m.id)}>
+                  {m.name}
+                </button>
+                <button type="button" className={`method-help ${isOpen ? 'on' : ''}`} aria-label={`About ${m.name}`} aria-expanded={isOpen} onClick={() => setOpenInfo(isOpen ? null : m.id)}>
+                  ?
+                </button>
+                {isOpen && lines && (<div className="card method-popover" role="dialog" aria-label={`${m.name} info`}>
+                    <div className="method-popover-head">
+                      <strong>{m.name}</strong>
+                      <button type="button" className="method-popover-close" aria-label="Close" onClick={() => setOpenInfo(null)}>
+                        ✕
+                      </button>
+                    </div>
+                    <div className="method-popover-body">
+                      {lines.map((line, i) => <p key={i}>{line}</p>)}
+                    </div>
+                  </div>)}
+              </div>);
+            })}
         </div>
 
         {iterative && (<div className="iter-settings">
