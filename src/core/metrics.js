@@ -1,8 +1,4 @@
-// Error metrics (all in the infinity norm), as listed in section 2.5 of the brief.
-//   residual          r = b − A x̂,  ||r||∞
-//   relative residual ||r||∞ / ||b||∞
-//   forward error     ||x̂ − x*||∞   (and / ||x*||∞)   — needs a known reference x*
-//   backward error    ||r||∞ / (||A||∞ ||x̂||∞ + ||b||∞)
+// Computes residual and error metrics using the infinity norm.
 import { matVec, normInfMat, normInfVec, subVec } from './matrix';
 export function computeMetrics(A, b, x, xTrue) {
     const r = subVec(b, matVec(A, x));

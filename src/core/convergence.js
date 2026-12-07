@@ -1,7 +1,4 @@
-// Convergence checks for Jacobi / Gauss–Seidel.
-//  • strict row diagonal dominance  (sufficient, not necessary — Lecture 7)
-//  • spectral radius ρ(T) of the iteration matrix (estimated with the power method).
-//    The iteration converges for every starting vector  ⇔  ρ(T) < 1.
+// Checks diagonal dominance and estimates convergence for Jacobi and Gauss–Seidel.
 import { zerosMat, zerosVec, normInfVec } from './matrix';
 export function diagonalDominance(A) {
     const n = A.length;
@@ -19,16 +16,12 @@ export function diagonalDominance(A) {
     }
     return strict ? 'strict' : 'weak';
 }
-/**
- * Find a row order that puts the largest available entry on the diagonal
- * (greedy, column by column). Used to fix zero / small diagonal entries.
- * Returns the permutation: new row i = old row perm[i].
- */
+// Reorders rows to improve the diagonal and returns the selected row order.
 export function diagonalRowOrder(A) {
     const n = A.length;
     const used = new Array(n).fill(false);
     const perm = new Array(n).fill(-1);
-    // handle the most constrained columns first (fewest non-zeros)
+    // Assign columns with fewer nonzero entries first.
     const order = [...Array(n).keys()].sort((a, b) => {
         let ca = 0, cb = 0;
         for (let i = 0; i < n; i++) {
@@ -44,7 +37,7 @@ export function diagonalRowOrder(A) {
         for (let i = 0; i < n; i++) {
             if (used[i])
                 continue;
-            // prefer rows where this column dominates the row
+            // Choose the row with the strongest relative entry in this column.
             let rowSum = 0;
             for (let j = 0; j < n; j++)
                 rowSum += Math.abs(A[i][j]);
@@ -59,7 +52,7 @@ export function diagonalRowOrder(A) {
     }
     return perm;
 }
-/** Iteration matrix T for x(k+1) = T x(k) + c. */
+// Builds the matrix that describes one iteration.
 export function iterationMatrix(A, method) {
     const n = A.length;
     for (let i = 0; i < n; i++)
@@ -67,18 +60,18 @@ export function iterationMatrix(A, method) {
             return null;
     const T = zerosMat(n, n);
     if (method === 'jacobi') {
-        // T = −D⁻¹ (L + U)
+        // Jacobi uses values from the previous iteration.
         for (let i = 0; i < n; i++)
             for (let j = 0; j < n; j++)
                 if (i !== j)
                     T[i][j] = -A[i][j] / A[i][i];
         return T;
     }
-    // Gauss–Seidel: T = −(D + L)⁻¹ U, column by column with forward substitution
+    // Build each column using forward substitution.
     for (let col = 0; col < n; col++) {
         const t = zerosVec(n);
         for (let i = 0; i < n; i++) {
-            let s = i < col ? -A[i][col] : 0; // −U[:, col] (strictly upper part)
+            let s = i < col ? -A[i][col] : 0; // Contribution from entries above the diagonal.
             for (let j = 0; j < i; j++)
                 s -= A[i][j] * t[j];
             t[i] = s / A[i][i];
@@ -88,15 +81,11 @@ export function iterationMatrix(A, method) {
     }
     return T;
 }
-/**
- * Power-method estimate of the spectral radius ρ(T).
- * Uses the average growth rate of ||T^k v||, which also works when the dominant
- * eigenvalues are a complex pair.
- */
+// Estimates the spectral radius using repeated matrix-vector products.
 export function spectralRadius(T, iters = 400) {
     const n = T.length;
     let v = zerosVec(n);
-    // fixed pseudo-random start (reproducible)
+    // Use a fixed start vector so results are repeatable.
     let s = 12345;
     for (let i = 0; i < n; i++) {
         s = (s * 1103515245 + 12345) % 2147483648;
@@ -128,7 +117,7 @@ export function spectralRadius(T, iters = 400) {
     }
     return Math.exp(logSum / count);
 }
-/** Spectral radius is only estimated for n ≤ 150 (cost grows like n³). */
+// Skip the spectral-radius estimate for large matrices.
 export function convergenceInfo(A) {
     const n = A.length;
     const dominance = diagonalDominance(A);

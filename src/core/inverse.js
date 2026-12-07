@@ -1,13 +1,9 @@
-// Matrix Inversion method (Lecture 7: x = A⁻¹ b, "Gauss-Jordan Matrix Inversion Method").
-//   1. make [A | I]
-//   2. Gauss–Jordan with partial pivoting until it becomes [I | A⁻¹]
-//   3. x = A⁻¹ · b
-// (The cofactor formula A⁻¹ = adj(A) / det A gives the same matrix but only suits small n.)
+// Solves Ax = b by finding A⁻¹ with Gauss–Jordan elimination.
 import { fmt } from './matrix';
 import { copyOf } from './steps';
 export function matrixInversion(A, b, mode = 'full') {
     const n = A.length;
-    // ---- [A | I] ----
+    // Start with [A | I].
     const a = [];
     for (let i = 0; i < n; i++) {
         a.push([]);
@@ -37,7 +33,7 @@ export function matrixInversion(A, b, mode = 'full') {
     const w = 2 * n; // width of [A | I]
     saveMajor({ kind: 'start', note: 'Start with [A | I]' });
     for (let i = 0; i < n; i++) {
-        // partial pivoting
+        // Move the largest available pivot into place.
         let pv = i;
         for (let k = i + 1; k < n; k++) {
             if (Math.abs(a[k][i]) > Math.abs(a[pv][i]))
@@ -57,7 +53,7 @@ export function matrixInversion(A, b, mode = 'full') {
             swaps.push([i, pv]);
             save({ kind: 'swap', note: `Swap R${i + 1} ↔ R${pv + 1}`, rows: [i, pv], pivot: [i, i] });
         }
-        // normalize pivot row
+        // Make the pivot equal to 1.
         const p = a[i][i];
         const ncells = [];
         for (let j = 0; j < w; j++) {
@@ -66,7 +62,7 @@ export function matrixInversion(A, b, mode = 'full') {
         }
         flops += w;
         save({ kind: 'normalize', note: `R${i + 1} → R${i + 1} ÷ ${fmt(p)}`, rows: [i], pivot: [i, i], cells: ncells });
-        // eliminate in all other rows
+        // Clear this column from the other rows.
         for (let k = 0; k < n; k++) {
             if (k !== i) {
                 const m = a[k][i];
@@ -84,14 +80,14 @@ export function matrixInversion(A, b, mode = 'full') {
         }
         saveColumn({ kind: 'eliminate', note: `Column ${i + 1} reduced`, pivot: [i, i] });
     }
-    // ---- read A⁻¹ from the right half ----
+    // Read the inverse from the right half.
     const inv = [];
     for (let i = 0; i < n; i++) {
         inv.push([]);
         for (let j = 0; j < n; j++)
             inv[i].push(a[i][n + j]);
     }
-    // ---- x = A⁻¹ · b ----
+    // Multiply the inverse by b to get x.
     const x = new Array(n).fill(0);
     for (let i = 0; i < n; i++) {
         for (let j = 0; j < n; j++) {
@@ -102,7 +98,7 @@ export function matrixInversion(A, b, mode = 'full') {
     saveMajor({ kind: 'done', note: `Inverse found. x = A⁻¹ b → [${x.map((v) => fmt(v)).join(', ')}]`, x: x.slice() });
     return { ok: true, x, steps, swaps, flops, final: a, inverse: inv };
 }
-/** Inverse only (used for the condition number). Returns null if A is singular. */
+// Returns the inverse, or null if A is singular.
 export function invert(A) {
     return matrixInversion(A, new Array(A.length).fill(0), 'none').inverse;
 }

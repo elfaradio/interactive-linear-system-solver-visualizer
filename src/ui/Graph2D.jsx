@@ -1,5 +1,4 @@
-// For 2×2 systems: each equation is a line (Lecture 7, Fig 7.1).
-// Crossing lines → unique, parallel → no solution, same line → infinitely many.
+// Graphs both equations and shows how their lines classify the system.
 import { useEffect, useRef, useState } from 'react';
 import { fmt } from '../core/matrix';
 import { svgToPng } from '../report/export';

@@ -1,5 +1,4 @@
-// Hand-drawn SVG line chart with optional log axes. Colours are written as attributes
-// (not CSS) so the chart can be exported to PNG as-is.
+// Draws an SVG chart with optional log axes and PNG export.
 import { useEffect, useRef, useState } from 'react';
 import { fmt } from '../core/matrix';
 import { svgToPng } from '../report/export';

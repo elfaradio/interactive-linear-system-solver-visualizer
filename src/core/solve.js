@@ -24,7 +24,7 @@ export const METHODS = [
 ];
 export const methodName = (id) => METHODS.find((m) => m.id === id).name;
 export const isIterative = (id) => id === "jacobi" || id === "gauss-seidel";
-/** Theoretical operation counts (flops) for dense n×n systems. */
+/** Estimates operation counts for dense systems. */
 export function theoryFlops(id, n, iterations = 0) {
     switch (id) {
         case "gauss":
@@ -40,10 +40,7 @@ export function theoryFlops(id, n, iterations = 0) {
             return iterations * 4 * n * n; // update + residual check, per iteration
     }
 }
-/**
- * Estimated working memory in bytes (8 bytes per double). These are ESTIMATES based on the
- * arrays each method allocates — browsers do not give a reliable per-call memory measurement.
- */
+/** Estimates working memory from the arrays each method uses. */
 export function memoryEstimate(id, n) {
     switch (id) {
         case "gauss":
@@ -77,9 +74,7 @@ export function runMethod(id, A, b, record, iterOpts = {}) {
             ? gaussJordan(A, b, record)
             : id === "cramer"
                 ? cramer(A, b, record)
-                : // :id === "cramer"
-                    // ? cramer(A, b, record)
-                    matrixInversion(A, b, record);
+                : matrixInversion(A, b, record);
     return {
         method: id,
         ok: r.ok,
@@ -90,14 +85,10 @@ export function runMethod(id, A, b, record, iterOpts = {}) {
     };
 }
 const now = () => typeof performance !== "undefined" ? performance.now() : Date.now();
-/**
- * Computation time only (no recording, no drawing, no I/O).
- * Repeats the solve in batches long enough for the timer resolution, then reports the
- * median over `batches` batches.
- */
+/** Measures solve time without recording steps or rendering results. */
 export function timeMethod(id, A, b, iterOpts = {}, batches = 5) {
     const opts = { ...iterOpts, keepVectors: false };
-    // calibrate repeats so one batch takes ≥ ~10 ms
+    // Repeat short solves so each timing sample is long enough to measure.
     let reps = 1;
     let dt = 0;
     for (;;) {
@@ -109,7 +100,7 @@ export function timeMethod(id, A, b, iterOpts = {}, batches = 5) {
             break;
         reps *= dt < 1 ? 8 : 2;
     }
-    // very slow solves: fewer repeats so the app stays responsive
+    // Use fewer samples for slow solves to keep the app responsive.
     if (reps === 1 && dt > 1500)
         return dt;
     if (reps === 1 && dt > 300)

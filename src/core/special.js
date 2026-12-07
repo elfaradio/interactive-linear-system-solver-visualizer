@@ -1,14 +1,7 @@
-// Optional extensions (section 5 of the brief):
-//  • Parametric solution for consistent rank-deficient systems:  x = x0 + t1·v1 + t2·v2 + …
-//  • Least-squares solution for inconsistent systems (normal equations AᵀA x = Aᵀb),
-//    choosing the minimum-norm solution when AᵀA is itself singular.
-// Both are built on our own Gauss–Jordan / Gaussian elimination code.
+// Finds general solutions for consistent systems and best-fit solutions for inconsistent ones.
 import { matVec, normInfVec, subVec, transpose, matMul, zerosVec } from './matrix';
 import { solveGauss } from './gauss';
-/**
- * Reduced row echelon form of [A | b] (Gauss–Jordan that skips columns with no pivot).
- * Columns without a pivot are the free variables.
- */
+// Reduces [A | b] and records which columns contain pivots.
 function rrefAugmented(A, b) {
     const rows = A.length, n = A[0].length;
     const a = [];
@@ -24,7 +17,7 @@ function rrefAugmented(A, b) {
     }
     const tol = 10 * Math.max(rows, n) * 2.220446049250313e-16 * (norm > 0 ? norm : 1);
     const pivotCols = [];
-    let r = 0; // current pivot row
+    let r = 0; // Current pivot row.
     for (let c = 0; c < n && r < rows; c++) {
         let pv = r;
         for (let k = r + 1; k < rows; k++)
@@ -32,7 +25,7 @@ function rrefAugmented(A, b) {
                 pv = k;
         if (Math.abs(a[pv][c]) <= tol) {
             for (let k = r; k < rows; k++)
-                a[k][c] = 0; // no pivot: free variable
+                a[k][c] = 0; // This variable is free.
             continue;
         }
         for (let j = 0; j <= n; j++) {
@@ -55,7 +48,7 @@ function rrefAugmented(A, b) {
     }
     return { R: a, pivotCols };
 }
-/** General solution of a consistent system from the RREF of [A | b]. */
+// Finds the general solution of a consistent system.
 export function parametricSolution(A, b) {
     const n = A[0].length;
     const { R, pivotCols } = rrefAugmented(A, b);
@@ -80,10 +73,9 @@ export function leastSquares(A, b) {
     let x = solveGauss(N, c);
     let minimumNorm = false;
     if (!x) {
-        // Normal equations are always consistent; take the solution with the smallest ||x||:
-        // x = x0 + V t, with (VᵀV) t = −Vᵀ x0
+        // If there are multiple solutions, choose the one with the smallest norm.
         const p = parametricSolution(N, c);
-        const V = p.dirs; // vectors
+        const V = p.dirs;
         const k = V.length;
         const G = [];
         const h = [];

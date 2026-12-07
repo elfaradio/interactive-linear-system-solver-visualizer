@@ -1,5 +1,4 @@
-// Export helpers: CSV files and PNG images of SVG charts (section 2.7).
-// Kept separate from the numerical code and the UI components.
+// Helpers for exporting CSV files and chart images.
 export function toCSV(rows) {
     return rows
         .map((r) => r
@@ -28,7 +27,7 @@ export function downloadText(name, text, mime = 'text/csv') {
 export function downloadCSV(name, rows) {
     downloadText(name, toCSV(rows));
 }
-/** Render an <svg> element to a PNG file (2× resolution, active theme background). */
+/** Saves an SVG chart as a PNG image. */
 export function svgToPng(svg, name) {
     const w = svg.viewBox.baseVal?.width || svg.clientWidth;
     const h = svg.viewBox.baseVal?.height || svg.clientHeight;

@@ -1,6 +1,5 @@
-// Basic matrix / vector helpers. Everything is hand-written (no math libraries).
-// Storage format: dense, row-major arrays of JavaScript numbers (IEEE-754 double precision).
-/** Machine epsilon for double precision. */
+// Matrix and vector helpers for dense JavaScript arrays.
+/** Machine epsilon for JavaScript numbers. */
 export const EPS = 2.220446049250313e-16;
 export function zerosVec(n) {
     const v = new Array(n);
@@ -29,7 +28,7 @@ export function copyMat(A) {
         B[i] = A[i].slice();
     return B;
 }
-/** y = A x */
+/** Multiplies a matrix by a vector. */
 export function matVec(A, x) {
     const n = A.length;
     const y = zerosVec(n);
@@ -42,7 +41,7 @@ export function matVec(A, x) {
     }
     return y;
 }
-/** C = A B */
+/** Multiplies two matrices. */
 export function matMul(A, B) {
     const r = A.length, k = B.length, c = B[0].length;
     const C = zerosMat(r, c);
@@ -71,7 +70,7 @@ export function subVec(a, b) {
         r[i] = a[i] - b[i];
     return r;
 }
-/** Infinity norm of a vector: max |v_i| */
+/** Returns the largest absolute vector value. */
 export function normInfVec(v) {
     let m = 0;
     for (let i = 0; i < v.length; i++) {
@@ -81,7 +80,7 @@ export function normInfVec(v) {
     }
     return m;
 }
-/** Infinity norm of a matrix: max absolute row sum */
+/** Returns the largest absolute row sum. */
 export function normInfMat(A) {
     let m = 0;
     for (let i = 0; i < A.length; i++) {
@@ -93,18 +92,14 @@ export function normInfMat(A) {
     }
     return m;
 }
-/** [A | b] */
+/** Adds b as the final column of A. */
 export function augment(A, b) {
     const M = new Array(A.length);
     for (let i = 0; i < A.length; i++)
         M[i] = [...A[i], b[i]];
     return M;
 }
-/**
- * Scale-aware tolerance used for numerical rank and near-zero pivots:
- *   tol = 10 · max(rows, cols) · eps · ||M||∞
- * A pivot with |pivot| <= tol is treated as zero.
- */
+/** Returns a scale-aware threshold for treating small pivots as zero. */
 export function scaleTol(M) {
     const rows = M.length, cols = M[0]?.length ?? 0;
     const nrm = normInfMat(M);

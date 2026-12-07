@@ -1,13 +1,9 @@
-// Gaussian Elimination with partial pivoting (Lecture 7, "Gauss Elimination Method with Pivoting").
-//   1. make the augmented matrix [A | b]
-//   2. for each column i: find the row with the largest |a[k][i]| (k >= i) and swap it up
-//   3. eliminate below the pivot:  R_k = R_k − m · R_i,   m = a[k][i] / a[i][i]
-//   4. back substitution
+// Solves Ax = b with Gaussian elimination and partial pivoting.
 import { fmt } from './matrix';
 import { copyOf } from './steps';
 export function gaussElimination(A, b, mode = 'full') {
     const n = A.length;
-    // ---- augmented matrix [A | b] ----
+    // Build the augmented matrix.
     const a = [];
     for (let i = 0; i < n; i++) {
         a.push([]);
@@ -15,7 +11,7 @@ export function gaussElimination(A, b, mode = 'full') {
             a[i].push(A[i][j]);
         a[i].push(b[i]);
     }
-    // ---- tolerance for a "zero" pivot: 10 · n · eps · ||A||∞ ----
+    // Set the threshold for treating a pivot as zero.
     let norm = 0;
     for (let i = 0; i < n; i++) {
         let s = 0;
@@ -25,7 +21,7 @@ export function gaussElimination(A, b, mode = 'full') {
             norm = s;
     }
     const tol = 10 * n * 2.220446049250313e-16 * (norm > 0 ? norm : 1);
-    // ---- step saving (for the animation) ----
+    // Save steps for the animation when requested.
     const steps = [];
     const save = (s) => { if (mode === 'full')
         steps.push({ ...s, M: copyOf(a) }); };
@@ -36,9 +32,9 @@ export function gaussElimination(A, b, mode = 'full') {
     const swaps = [];
     let flops = 0;
     saveMajor({ kind: 'start', note: 'Start with the augmented matrix [A | b]' });
-    // ---- forward elimination ----
+    // Eliminate entries below each pivot.
     for (let i = 0; i < n; i++) {
-        // partial pivoting: largest |a[k][i]| in rows i..n-1
+        // Move the largest available pivot into place.
         let pv = i;
         for (let k = i + 1; k < n; k++) {
             if (Math.abs(a[k][i]) > Math.abs(a[pv][i]))
@@ -49,7 +45,7 @@ export function gaussElimination(A, b, mode = 'full') {
             return { ok: false, x: null, steps, swaps, error: 'Zero pivot: matrix is singular or nearly singular', flops, final: a };
         }
         save({ kind: 'pivot', note: `Pivot for column ${i + 1}: ${fmt(a[pv][i])} (row ${pv + 1})`, pivot: [pv, i] });
-        // swap rows i and pv
+        // Swap rows if needed.
         if (pv !== i) {
             for (let j = 0; j <= n; j++) {
                 const t = a[i][j];
@@ -59,7 +55,7 @@ export function gaussElimination(A, b, mode = 'full') {
             swaps.push([i, pv]);
             save({ kind: 'swap', note: `Swap R${i + 1} ↔ R${pv + 1}`, rows: [i, pv], pivot: [i, i] });
         }
-        // eliminate below the pivot
+        // Clear entries below the pivot.
         for (let k = i + 1; k < n; k++) {
             const m = a[k][i] / a[i][i];
             flops += 1;
@@ -71,12 +67,12 @@ export function gaussElimination(A, b, mode = 'full') {
                 cells.push([k, j]);
             }
             flops += 2 * (n + 1 - i);
-            a[k][i] = 0; // exact zero under the pivot
+            a[k][i] = 0;
             save({ kind: 'eliminate', note: `R${k + 1} → R${k + 1} − (${fmt(m)}) × R${i + 1}`, rows: [k, i], pivot: [i, i], cells, multiplier: m });
         }
         saveColumn({ kind: 'eliminate', note: `Column ${i + 1} eliminated${pv !== i ? ` (swapped R${i + 1} ↔ R${pv + 1})` : ''}`, pivot: [i, i] });
     }
-    // ---- back substitution ----
+    // Solve from the last row upward.
     const x = new Array(n).fill(0);
     const known = new Array(n).fill(null);
     for (let i = n - 1; i >= 0; i--) {

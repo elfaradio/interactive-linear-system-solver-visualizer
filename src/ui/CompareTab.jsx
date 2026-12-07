@@ -1,4 +1,4 @@
-// Compare all five methods on the same A, b, precision, initial guess and stopping rule.
+// Compares all six methods on the same system.
 import { useCallback, useEffect, useState } from 'react';
 import { fmt, formatTime } from '../core/matrix';
 import { compareAll, methodName } from '../core/solve';

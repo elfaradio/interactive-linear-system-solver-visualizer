@@ -12,7 +12,7 @@ export function parseNumber(s) {
         return NaN;
     return Number(t);
 }
-/** Validate a grid of strings: rows of [a_i1 … a_in, b_i]. Column index n is b. */
+/** Validates the matrix entries and right-hand side. */
 export function validateGrid(cells) {
     const n = cells.length;
     const errors = [];
@@ -47,7 +47,7 @@ export function validateGrid(cells) {
     }
     return { ok: true, A, b, errors };
 }
-/** Parse CSV / whitespace separated text into a cell grid. */
+/** Reads CSV-like text into a cell grid. */
 export function parseCSV(text) {
     const lines = text
         .split(/\r?\n/)

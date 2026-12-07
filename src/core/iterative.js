@@ -1,10 +1,5 @@
-// Jacobi and Gauss–Seidel iteration (Lecture 7).
-//   Jacobi:        x_i(new) = ( b_i − Σ_{j≠i} a_ij · x_j(OLD) ) / a_ii      — uses only the previous vector
-//   Gauss–Seidel:  x_i(new) = ( b_i − Σ_{j≠i} a_ij · x_j(LATEST) ) / a_ii   — uses new values at once
-//
-// Stopping test (brief, section 2.4), residual based:
-//   ||b − A x||∞ ≤ atol + rtol · ||b||∞
-// The change ||x(k) − x(k−1)||∞ is recorded too, but only as extra information.
+// Jacobi uses the previous iteration's values; Gauss–Seidel uses new values immediately.
+// Both stop when the residual meets the absolute and relative tolerances.
 import { applyRowOrder, diagonalRowOrder } from './convergence';
 export const TERMINATION_TEXT = {
     'converged': 'Converged',
@@ -15,7 +10,7 @@ export const TERMINATION_TEXT = {
     'stagnation': 'Stagnated',
 };
 const EPS = 2.220446049250313e-16;
-/** ||b − A x||∞ */
+// Measures the largest residual.
 function residual(a, b, x) {
     const n = a.length;
     let r = 0;
@@ -28,7 +23,7 @@ function residual(a, b, x) {
     }
     return r;
 }
-/** Shared setup: copy A and b, check the diagonal, reorder rows if asked. */
+// Copies the input and prepares it for iteration.
 function prepare(A, b, opts) {
     const n = A.length;
     let a = [];
@@ -59,16 +54,14 @@ function prepare(A, b, opts) {
         a = r.A;
         bb = r.b;
     }
-    // ||b||∞ for the stopping test
+    // Find the largest value in b for the stopping test.
     let bnorm = 0;
     for (let i = 0; i < n; i++)
         if (Math.abs(bb[i]) > bnorm)
             bnorm = Math.abs(bb[i]);
     return { a, b: bb, rowOrder, bad: badDiagonal(), target: (opts.atol ?? 1e-6) + (opts.rtol ?? 1e-6) * bnorm };
 }
-// =====================================================================
-// Jacobi
-// =====================================================================
+// Jacobi iteration.
 export function jacobi(A, bIn, opts = {}) {
     const n = A.length;
     const maxIter = opts.maxIter ?? 500;
@@ -88,7 +81,7 @@ export function jacobi(A, bIn, opts = {}) {
     let it = 0, flat = 0, flops = 0;
     while (it < maxIter) {
         it++;
-        // new values from the OLD vector only
+        // Calculate every new value from the previous vector.
         for (let i = 0; i < n; i++) {
             let ss = b[i];
             for (let j = 0; j < n; j++) {
@@ -97,7 +90,7 @@ export function jacobi(A, bIn, opts = {}) {
             }
             x[i] = ss / a[i][i];
         }
-        // change between iterations, then copy new → old
+        // Measure the change and prepare for the next iteration.
         let change = 0;
         for (let i = 0; i < n; i++) {
             const d = Math.abs(x[i] - x0[i]);
@@ -108,7 +101,7 @@ export function jacobi(A, bIn, opts = {}) {
         res = residual(a, b, x);
         flops += 4 * n * n;
         history.push({ k: it, x: keep ? x.slice() : null, change, residual: res });
-        // stopping tests
+        // Check for convergence or failure.
         if (!Number.isFinite(res) || !Number.isFinite(change)) {
             termination = 'non-finite';
             break;
@@ -137,9 +130,7 @@ export function jacobi(A, bIn, opts = {}) {
     }
     return { method: 'jacobi', x: x.slice(), iterations: it, termination, history, rowOrder, flops };
 }
-// =====================================================================
-// Gauss–Seidel
-// =====================================================================
+// Gauss–Seidel iteration.
 export function gaussSeidel(A, bIn, opts = {}) {
     const n = A.length;
     const maxIter = opts.maxIter ?? 500;
@@ -159,7 +150,7 @@ export function gaussSeidel(A, bIn, opts = {}) {
     while (it < maxIter) {
         it++;
         let change = 0;
-        // each new value is used immediately (x already holds new x_j for j < i)
+        // Use each new value immediately.
         for (let i = 0; i < n; i++) {
             let ss = b[i];
             for (let j = 0; j < n; j++) {
@@ -203,7 +194,7 @@ export function gaussSeidel(A, bIn, opts = {}) {
     }
     return { method: 'gauss-seidel', x: x.slice(), iterations: it, termination, history, rowOrder, flops };
 }
-/** Run either method by name. */
+// Runs the selected iterative method.
 export function iterate(A, b, method, opts = {}) {
     return method === 'jacobi' ? jacobi(A, b, opts) : gaussSeidel(A, b, opts);
 }

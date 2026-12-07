@@ -1,11 +1,9 @@
-// Classify Ax = b using numerical ranks of A and [A | b] (Lecture 7 "Existence of Solution"):
-//   rank(A) = rank([A|b]) = n   → unique solution
-//   rank(A) < rank([A|b])       → no solution (inconsistent)
-//   rank(A) = rank([A|b]) < n   → infinitely many solutions
-// Plus a condition estimate  cond∞(A) = ||A||∞ · ||A⁻¹||∞  for unique systems.
+
+// Classifies a system by comparing the ranks of A and [A | b].
+
 import { augment, copyMat, normInfMat, scaleTol, swapRows } from './matrix';
 import { invert } from './inverse';
-/** Numerical rank by row reduction with partial pivoting and a scale-aware tolerance. */
+
 export function numericalRank(Min, tol = scaleTol(Min)) {
     const M = copyMat(Min);
     const rows = M.length, cols = M[0].length;
@@ -49,8 +47,7 @@ export function classify(A, b) {
         kind = 'none';
     else
         kind = 'infinite';
-    // Near-singular: an accepted pivot within a factor 1e4 of the tolerance, or a rejected
-    // (treated-as-zero) entry that was not exactly zero → the rank decision is uncertain.
+
     const relTol = rA.tol / (normInfMat(A) || 1);
     const uncertain = (rA.rank > 0 && rA.minPivotRel < 1e4 * relTol) ||
         rA.maxRejectedRel > 0 ||

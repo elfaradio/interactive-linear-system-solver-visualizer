@@ -1,5 +1,4 @@
-// Experiments (section 2.6): effect of system size, sparsity and conditioning,
-// observed growth vs theoretical cost, and the effect of the initial guess.
+// Tests how system size, matrix type, and initial guess affect the solvers.
 import { useState } from 'react';
 import { GEN_LABEL, generate, rng } from '../core/generators';
 import { fmt, formatTime } from '../core/matrix';
@@ -16,7 +15,7 @@ const sleep = (ms = 180) => new Promise((r) => setTimeout(r, ms));
 export function ExperimentsTab({ sys, valid, iter }) {
     const [kind, setKind] = useState('tridiagonal');
     const [sizes, setSizes] = useState([10, 25, 50, 100, 200]);
-    // Cramer's rule is off by default here: it is very slow for large n (limited to n ≤ 60)
+    // Leave Cramer's rule off by default because it is slow for large systems.
     const [methods, setMethods] = useState(METHODS.filter((m) => m.id !== 'cramer').map((m) => m.id));
     const [rows, setRows] = useState(null);
     const [progress, setProgress] = useState(null);
@@ -60,7 +59,7 @@ export function ExperimentsTab({ sys, valid, iter }) {
         }
         setGuessRows(res);
     };
-    // observed growth: slope of log(time) against log(n) between the smallest and largest size
+    // Estimate growth using the smallest and largest measured sizes.
     const growth = (m) => {
         const pts = (rows ?? []).filter((r) => r.method === m && r.timeMs && r.timeMs > 0);
         if (pts.length < 2)

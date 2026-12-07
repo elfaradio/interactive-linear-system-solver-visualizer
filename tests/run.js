@@ -1,5 +1,4 @@
-// Test runner: checks every test case from section 4 of the brief plus the Lecture 7 examples.
-// Run with:  npm test      (writes docs/TEST_RESULTS.md)
+// Runs solver checks and writes the results to docs/TEST_RESULTS.md.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { classify } from '../src/core/classify';
 import { convergenceInfo } from '../src/core/convergence';
@@ -31,7 +30,7 @@ log('');
 log('| | Check | Detail |');
 log('|---|---|---|');
 const iterOpts = { atol: 1e-6, rtol: 1e-6, maxIter: 500, reorder: true };
-// ---------- Test 1: unique 2x2, all methods ----------
+// Unique system: check every method.
 {
     const t = byId('t1');
     const c = classify(t.A, t.b);
@@ -42,7 +41,7 @@ const iterOpts = { atol: 1e-6, rtol: 1e-6, maxIter: 500, reorder: true };
         check(`T1 ${m.name}`, r.ok && close(r.x, [1, 2], tol), `x=${vec(r.x)} ${r.iter ? `(${r.iter.iterations} it)` : ''}`);
     }
 }
-// ---------- Test 2: zero pivot ----------
+// Zero pivot: check row handling.
 {
     const t = byId('t2');
     for (const m of METHODS) {
@@ -54,7 +53,7 @@ const iterOpts = { atol: 1e-6, rtol: 1e-6, maxIter: 500, reorder: true };
     const noReorder = runMethod('jacobi', t.A, t.b, 'none', { ...iterOpts, reorder: false });
     check('T2 Jacobi without reordering reports invalid diagonal', noReorder.termination === 'invalid-diagonal', noReorder.status);
 }
-// ---------- Test 3: infinitely many ----------
+// System with infinitely many solutions.
 {
     const t = byId('t3');
     const c = classify(t.A, t.b);
@@ -67,18 +66,18 @@ const iterOpts = { atol: 1e-6, rtol: 1e-6, maxIter: 500, reorder: true };
     const ok = p.dirs.length === 1 && close(p.x0, [3, 0], 1e-12) && close(p.dirs[0], [-2, 1], 1e-12);
     check('T3 parametric solution', ok, `x = ${vec(p.x0)} + t·${vec(p.dirs[0])}`);
 }
-// ---------- Test 4: inconsistent ----------
+// Inconsistent system.
 {
     const t = byId('t4');
     const c = classify(t.A, t.b);
     check('T4 classify [[1,2],[2,4]] b=[3,7]', c.kind === 'none', `rank(A)=${c.rankA}, rank([A|b])=${c.rankAb}`);
     const ls = leastSquares(t.A, t.b);
-    // best fit: x + 2y = 3.4 (projection), minimum norm → x = 0.68, y = 1.36
+    // Expected minimum-norm solution.
     check('T4 least squares (min-norm, not exact)', close(ls.x, [0.68, 1.36], 1e-10), `x=${vec(ls.x)}, residual=${fmt(ls.residual)}`);
     const j = runMethod('jacobi', t.A, t.b, 'none', iterOpts);
     check('T4 Jacobi failure is not reported as "solved"', !j.ok, j.status);
 }
-// ---------- Test 5: iterative divergence ----------
+// Check iterative divergence.
 {
     const t = byId('t5');
     const conv = convergenceInfo(t.A);
@@ -93,7 +92,7 @@ const iterOpts = { atol: 1e-6, rtol: 1e-6, maxIter: 500, reorder: true };
         check(`T5 ${methodName(id)} diverges`, r.termination === 'diverging' || r.termination === 'non-finite', `${r.status} after ${r.iter.iterations} iterations`);
     }
 }
-// ---------- Test 6: Hilbert ----------
+// Check accuracy on Hilbert matrices.
 log('');
 log('**Hilbert matrix (x* = ones, b = A x*)** — small residual but growing forward error:');
 log('');
@@ -122,19 +121,19 @@ log('|---|---|---|');
     const m = computeMetrics(t.A, t.b, r.x, t.xTrue);
     check('T6 Hilbert 10: residual tiny but forward error much larger', m.residual < 1e-12 && m.forwardError > 1e3 * m.residual, `residual=${fmt(m.residual)}, forward error=${fmt(m.forwardError)}`);
 }
-// ---------- Test 7: tridiagonal ----------
+// Check tridiagonal systems.
 {
     for (const n of [10, 100]) {
         const t = generate('tridiagonal', n);
         const conv = convergenceInfo(t.A);
         const rows = compareAll(t.A, t.b, t.xTrue, iterOpts);
-        const used = rows.filter((r) => !(r.method === 'cramer' && n > 60)); // Cramer is limited to n ≤ 60
+        const used = rows.filter((r) => !(r.method === 'cramer' && n > 60)); // Cramer's rule supports up to 60 unknowns.
         const allOk = used.every((r) => r.ok && r.metrics.forwardError < 1e-5);
         const J = rows.find((r) => r.method === 'jacobi'), GS = rows.find((r) => r.method === 'gauss-seidel');
         check(`T7 Tridiagonal ${n}: all ${used.length} methods`, allOk, `dominance=${conv.dominance}, ρJ=${fmt(conv.rhoJacobi)}, ρGS=${fmt(conv.rhoGaussSeidel)}; iterations J=${J.iterations}, GS=${GS.iterations}`);
     }
 }
-// ---------- Test 8: dense of increasing size ----------
+// Check dense systems of increasing size.
 log('');
 log('**Dense random systems (seed 1, x* = ones)** — median time of 5 batches:');
 log('');
@@ -153,7 +152,7 @@ log('|---|---|---|');
     const rows = compareAll(t.A, t.b, t.xTrue, iterOpts, ['gauss', 'gauss-jordan', 'inverse']);
     check('T8 Dense 50×50 direct methods accurate', rows.every((r) => r.metrics.forwardError < 1e-9), rows.map((r) => fmt(r.metrics.forwardError)).join(', '));
 }
-// ---------- Test 9: invalid input ----------
+// Check invalid and valid input.
 {
     const bad1 = validateGrid([['1', '2', '3'], ['4', '', '6']]);
     check('T9 missing entry rejected', !bad1.ok, bad1.message ?? '');
@@ -166,7 +165,7 @@ log('|---|---|---|');
     const good = parseCSV('4,1,6\n2,3,8');
     check('T9 valid CSV accepted', !!good.cells && validateGrid(good.cells).ok, '2 equations');
 }
-// ---------- Cramer's rule ----------
+// Check Cramer's rule.
 {
     check('Cramer: det of [[1,2,3],[4,5,6],[7,8,9]] = 0 (lab assignment Q6)', Math.abs(determinant([[1, 2, 3], [4, 5, 6], [7, 8, 9]])) < 1e-12, `det=${fmt(determinant([[1, 2, 3], [4, 5, 6], [7, 8, 9]]))}`);
     check('Cramer: det of lecture inversion matrix = 8', Math.abs(determinant([[3, 1, 2], [2, -3, -1], [1, 2, 1]]) - 8) < 1e-12, `det=${fmt(determinant([[3, 1, 2], [2, -3, -1], [1, 2, 1]]))}`);
@@ -178,7 +177,7 @@ log('|---|---|---|');
     const big = cramer(generate('random', 61, 3).A, generate('random', 61, 3).b, 'none');
     check('Cramer: refuses n > 60', !big.ok, big.error ?? '');
 }
-// ---------- Lab Assignment 3 systems (expected outputs from the assignment) ----------
+// Check Lab Assignment 3 systems.
 {
     const q7 = runMethod('inverse', [[1, 1, 1], [1, 2, 3], [1, 3, 4]], [1, 6, 6], 'none');
     check('Lab Q7 Matrix inversion → x=1, y=−5, z=5', q7.ok && close(q7.x, [1, -5, 5], 1e-12), `x=${vec(q7.x)}`);
@@ -186,13 +185,13 @@ log('|---|---|---|');
     check('Lab Q9 Gaussian elimination → 7, −9, 5', q9.ok && close(q9.x, [7, -9, 5], 1e-12), `x=${vec(q9.x)}`);
     const q10 = runMethod('gauss-jordan', [[1, 2, 1], [2, 3, 4], [4, 3, 2]], [8, 20, 16], 'none');
     check('Lab Q10 Gauss–Jordan → 1, 2, 3', q10.ok && close(q10.x, [1, 2, 3], 1e-12), `x=${vec(q10.x)}`);
-    // Q11 rows are given in dominant order: 83x+11y−4z=95, 7x+52y+13z=104, 3x+8y+29z=71
+    // Use the assignment's diagonally dominant row order.
     const q11 = runMethod('jacobi', [[83, 11, -4], [7, 52, 13], [3, 8, 29]], [95, 104, 71], 'none', { atol: 1e-9, rtol: 1e-9 });
     check('Lab Q11 Jacobi → 1.057927, 1.367165, 1.961686', q11.ok && close(q11.x, [1.057927, 1.367165, 1.961686], 1e-6), `x=${vec(q11.x)}, ${q11.iter.iterations} it`);
     const q12 = runMethod('gauss-seidel', [[10, 1, 1], [2, 10, 1], [2, 2, 10]], [12, 13, 14], 'none');
     check('Lab Q12 Gauss–Seidel → 1, 1, 1', q12.ok && close(q12.x, [1, 1, 1], 1e-5), `x=${vec(q12.x)}, ${q12.iter.iterations} it`);
 }
-// ---------- Lecture 7 examples ----------
+// Check Lecture 7 examples.
 for (const id of ['l1', 'l2', 'l3', 'l4', 'circuit']) {
     const t = byId(id);
     const rows = compareAll(t.A, t.b, t.xTrue, iterOpts);

@@ -4,12 +4,12 @@ CSE 4746 Numerical Methods Lab · Project 03 · International Islamic University
 
 An interactive web app that solves **Ax = b** with six methods written from scratch:
 Gaussian elimination (partial pivoting), Gauss–Jordan, matrix inversion, Cramer's rule, Jacobi and Gauss–Seidel.
-It animates every step, checks whether the system has a unique solution, compares the methods,
-and runs size / conditioning / initial-guess experiments.
+It visualizes solver steps where practical, checks whether the system has a unique solution,
+compares the methods, and runs size / conditioning / initial-guess experiments.
 
 No math library is used anywhere. Each algorithm is written as plain, direct loops (the same
-style as a lab-assignment program): pivot search, row swap, elimination, back substitution.
-React is used only to draw the interface; every chart is hand-drawn SVG.
+style as a lab-assignment program): pivot search, row swap, elimination and back substitution.
+React handles the interface and interaction; every chart is drawn as SVG.
 
 ---
 
@@ -20,10 +20,16 @@ Requires Node.js 18 or newer.
 
 ```bash
 npm install
-npm run dev          # opens the app at http://localhost:5173
+npm run dev          # starts the app at http://localhost:5173
 npm test             # runs every test case, writes docs/TEST_RESULTS.md
 npm run build        # production build into dist/
 ```
+
+### Production build and deployment
+`npm run build` creates the deployable static site in `dist/`. To check that build locally,
+run `npm run preview`. For Vercel, use `npm run build` as the build command and `dist` as the
+output directory (Vercel usually detects these settings automatically). `dist/` is generated
+output and is ignored by Git; Vercel creates it during deployment from the source files.
 
 ---
 
@@ -43,22 +49,25 @@ npm run build        # production build into dist/
 ### Solve tab
 1. Pick a method.
 2. For Jacobi / Gauss–Seidel, set the initial guess (blank = zeros; one number = same value for
-   all), tolerances and max iterations. Diagonal dominance and the spectral radius are shown,
-   which tells you whether the iteration will converge.
+   all), tolerances and max iterations. Diagonal dominance and, when available, an estimated
+   spectral radius are shown to help assess convergence.
 3. Press **Solve**, then use **Start / Pause / Resume**, **previous / next step**, **jump to end**,
    **reset**, the **speed** slider, or drag the progress bar.
 4. The result appears at the end: solution, residual, relative residual, backward error, forward
    error (when the exact answer is known), computation time and estimated memory.
 5. For 2×2 systems a graph shows the two lines.
-6. For singular systems the app shows the classification instead of a fake answer:
+6. For singular systems up to size 60, the app shows the classification instead of a fake answer:
    the general solution `x = x0 + t·v` (infinitely many) or the least-squares best fit
-   (no solution), clearly marked as **not** an exact solution.
+   (no solution), clearly marked as **not** an exact solution. Larger systems are classified
+   without computing these additional results.
 
 Highlights in the step view: **amber** = pivot, **green** = changed cells, **blue** = swapped rows,
-**purple** = pivot row. Systems larger than 10 are shown as a heatmap, with one step per column.
+**purple** = pivot row. Systems larger than 10 are shown as a heatmap. For direct methods, steps
+are summarized as one step per column above size 8; animation is skipped above size 60.
 
 ### Compare tab
-Runs all six methods on the same system with the same initial guess and tolerances.
+Runs all six methods on the same system; the iterative methods share the initial guess and
+tolerances from the Solve tab.
 Shows a table, time and residual bar charts, and exports CSV / PNG.
 
 ### Experiments tab
@@ -76,8 +85,8 @@ A 3-loop resistor circuit. Change the resistors or voltages and the loop current
 | Solution vector | Result card → *Solution CSV* |
 | Iteration history | Result card → *Iterations CSV* |
 | Comparison table | Compare → *Table CSV* |
-| Experiment results | Experiments → *Results CSV*, *CSV* |
-| Charts and graph | *PNG* button on every chart |
+| Experiment results | Experiments → size *Results CSV* or initial-guess *CSV* |
+| Charts and 2×2 graph | *PNG* button where available |
 | The system itself | System panel → *Export CSV* |
 
 ---
@@ -104,26 +113,28 @@ for example "Not a number at a12".
 
 ```
 src/
-  core/                 numerical code (no UI, no libraries)
-    matrix.ts           dense matrix helpers, norms, scale-aware tolerance
-    validate.ts         input parsing and validation, CSV
-    classify.ts         numerical rank, unique / none / infinite, condition number
-    gauss.ts            Gaussian elimination with partial pivoting
-    gaussJordan.ts      Gauss–Jordan / RREF with pivoting
-    inverse.ts          inverse by Gauss–Jordan on [A | I], x = A⁻¹ b
-    cramer.ts           determinant by elimination, Cramer's rule x_i = D_i / D
-    iterative.ts        jacobi() and gaussSeidel(), each a plain loop
-    convergence.ts      diagonal dominance, row reordering, spectral radius
-    metrics.ts          residual, relative residual, forward and backward error
-    special.ts          parametric solution, least squares
-    generators.ts       test systems, Hilbert, tridiagonal, random, circuit
-    steps.ts            step records used by the animation
-    solve.ts            method runner, timing, memory estimate, comparison, suggestion
-  report/export.ts      CSV and PNG export
+  App.jsx, main.jsx     React app and entry point
+  styles.css            application styles
+  core/                 numerical code (plain JavaScript, no UI dependencies)
+    matrix.js           dense matrix helpers, norms, scale-aware tolerance
+    validate.js         input parsing and validation, CSV
+    classify.js         numerical rank, solution classification, condition number
+    gauss.js            Gaussian elimination with partial pivoting
+    gaussJordan.js      Gauss–Jordan / RREF with pivoting
+    inverse.js          inverse by Gauss–Jordan on [A | I], x = A⁻¹ b
+    cramer.js           determinant by elimination and Cramer's rule
+    iterative.js        Jacobi and Gauss–Seidel iterations
+    convergence.js      diagonal dominance, row reordering, spectral-radius estimate
+    metrics.js          residual, relative residual, forward and backward error
+    special.js          parametric solution and least squares
+    generators.js       test systems, Hilbert, tridiagonal, random, circuit
+    steps.js            step records used by the animation
+    solve.js            method runner, timing, memory estimate, comparison, suggestion
+  report/export.js      CSV and PNG export
   ui/                   React components (input, step player, plots, tabs)
-tests/run.ts            all test cases → docs/TEST_RESULTS.md
+tests/run.js            all test cases → docs/TEST_RESULTS.md
 docs/METHODS.md         theory, formulas, worked examples, design notes
-docs/TEST_RESULTS.md    latest test output
+docs/TEST_RESULTS.md    test output generated by npm test
 ```
 
 The numerical code never imports the UI. Each solver records its steps as plain data, and the
@@ -133,17 +144,18 @@ interface only replays that list, so the maths can be tested on its own (`npm te
 
 ## 5. Design choices
 
-- **Web app (React + TypeScript)**: runs anywhere without installing Python or a compiler, and
-  makes smooth animation easy. TypeScript catches mistakes in the numerical code.
+- **Web app (React + JavaScript)**: runs in a browser without installing Python or a compiler.
+  React handles the interface; the numerical methods are separate plain JavaScript modules.
 - **Double precision**: JavaScript numbers are IEEE-754 doubles, as the brief requires.
-- **Dense storage**: `number[][]`, row-major. Simple and fine up to n ≈ 500 in a browser.
+- **Dense storage**: nested arrays of numbers, row-major. Simple and fine up to n ≈ 500 in a browser.
   Sparse matrices (the tridiagonal test) are stored densely, but the elimination skips
   zero multipliers, so tridiagonal systems run much faster than dense ones (see experiments).
 - **Infinity norm** everywhere, as recommended.
 - **Scale-aware tolerance**: a pivot is treated as zero when
   `|pivot| ≤ 10 · max(rows, cols) · ε · ||A||∞` (ε = 2.22 × 10⁻¹⁶).
 - **Timing** is measured with `performance.now()` on separate runs that do not record steps or draw
-  anything. Fast solves are repeated in batches of at least 10 ms; the median of 5 batches is reported.
+  anything. Runs are repeated in batches of about 10 ms where practical, and the median of up to
+  five batches is reported; very slow solves use fewer batches.
 - **Memory** is **estimated** from the arrays each method allocates (8 bytes per number);
   browsers do not offer a reliable per-call memory measurement.
 
@@ -151,7 +163,7 @@ interface only replays that list, so the maths can be tested on its own (`npm te
 
 - Size limits: cell editor up to 10 × 10, generated / imported systems up to 500 × 500.
   Cramer's rule is limited to n ≤ 60 because it needs n + 1 determinants (Lecture 7: not for large systems).
-  Matrix inversion at n = 500 takes several seconds.
+  Matrix inversion at n = 500 may take several seconds, depending on the device.
 - The spectral radius is estimated with the power method (n ≤ 150) and is an estimate.
 - Forward error needs a known exact solution; for typed-in systems it shows "unknown".
 - Least squares uses the normal equations, which square the condition number; it is meant for
@@ -162,8 +174,8 @@ interface only replays that list, so the maths can be tested on its own (`npm te
 
 | Library | Role |
 |---|---|
-| React, React DOM | drawing the user interface only |
-| Vite, @vitejs/plugin-react, esbuild | development server and bundling |
-| TypeScript, tsx | type checking and running the tests |
+| React, React DOM | user interface and interaction |
+| Vite, @vitejs/plugin-react | development server and production bundling |
+| tsx | runs the test script |
 
 No library is used for any numerical algorithm, chart or file format.

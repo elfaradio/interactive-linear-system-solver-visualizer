@@ -1,17 +1,8 @@
-// Cramer's Rule (Lecture 7).
-//   D   = det(A)                      — must not be 0
-//   D_i = det(A with column i replaced by b)
-//   x_i = D_i / D
-// Determinants are found by elimination with partial pivoting:
-//   det = (product of the pivots) × (−1)^(number of row swaps)
-// Lecture 7: "one would not use Cramer's rule to solve a large system", so it is limited to n ≤ 60.
+// Solves Ax = b with Cramer's rule. Determinants use elimination with pivoting.
 import { fmt } from "./matrix";
 import { copyOf } from "./steps";
 export const MAX_CRAMER_N = 60;
-/**
- * Determinant by Gaussian elimination with partial pivoting.
- * A pivot with |pivot| <= tol counts as zero (then det = 0).
- */
+// Computes a determinant using Gaussian elimination.
 export function determinant(M, tol = 0) {
     const n = M.length;
     const a = [];
@@ -55,7 +46,7 @@ export function cramer(A, b, mode = "full") {
         if (mode !== "none")
             steps.push({ ...s, M: copyOf(M) });
     };
-    // [A | b] for the first picture
+    // Save the starting augmented matrix.
     const ab = [];
     for (let i = 0; i < n; i++)
         ab.push([...A[i], b[i]]);
@@ -71,7 +62,7 @@ export function cramer(A, b, mode = "full") {
             final: ab,
         };
     }
-    // tolerance for a "zero" pivot (same rule as Gaussian elimination): 10 · n · eps · ||A||∞
+    // Use the same pivot tolerance as Gaussian elimination.
     let norm = 0;
     for (let i = 0; i < n; i++) {
         let s = 0;
@@ -81,7 +72,7 @@ export function cramer(A, b, mode = "full") {
             norm = s;
     }
     const tol = 10 * n * 2.220446049250313e-16 * (norm > 0 ? norm : 1);
-    // ---- D = det(A) ----
+    // Find the determinant of A.
     const D = determinant(A, tol);
     let flops = (2 / 3) * n * n * n;
     const Acells = [];
@@ -101,7 +92,7 @@ export function cramer(A, b, mode = "full") {
             final: A,
         };
     }
-    // ---- D_i: replace column i with b ----
+    // Replace each column with b to find each solution value.
     const x = new Array(n).fill(0);
     const known = new Array(n).fill(null);
     let last = A;

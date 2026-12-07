@@ -1,14 +1,9 @@
-// Gauss–Jordan Elimination (Lecture 7).
-//   for each column i:
-//     1. partial pivoting: bring the largest |a[k][i]| (k >= i) to row i
-//     2. normalize the pivot row:   R_i = R_i / a[i][i]
-//     3. eliminate in EVERY other row (above and below):   R_k = R_k − a[k][i] · R_i
-//   At the end the left part is the identity, so x is the last column. No back substitution.
+// Solves Ax = b with Gauss–Jordan elimination.
 import { fmt } from './matrix';
 import { copyOf } from './steps';
 export function gaussJordan(A, b, mode = 'full') {
     const n = A.length;
-    // ---- augmented matrix [A | b] ----
+    // Build the augmented matrix.
     const a = [];
     for (let i = 0; i < n; i++) {
         a.push([]);
@@ -16,7 +11,7 @@ export function gaussJordan(A, b, mode = 'full') {
             a[i].push(A[i][j]);
         a[i].push(b[i]);
     }
-    // ---- tolerance for a "zero" pivot ----
+    // Set the threshold for treating a pivot as zero.
     let norm = 0;
     for (let i = 0; i < n; i++) {
         let s = 0;
@@ -37,7 +32,7 @@ export function gaussJordan(A, b, mode = 'full') {
     let flops = 0;
     saveMajor({ kind: 'start', note: 'Start with the augmented matrix [A | b]' });
     for (let i = 0; i < n; i++) {
-        // partial pivoting
+        // Move the largest available pivot into place.
         let pv = i;
         for (let k = i + 1; k < n; k++) {
             if (Math.abs(a[k][i]) > Math.abs(a[pv][i]))
@@ -57,7 +52,7 @@ export function gaussJordan(A, b, mode = 'full') {
             swaps.push([i, pv]);
             save({ kind: 'swap', note: `Swap R${i + 1} ↔ R${pv + 1}`, rows: [i, pv], pivot: [i, i] });
         }
-        // normalize the pivot row
+        // Make the pivot equal to 1.
         const p = a[i][i];
         const ncells = [];
         for (let j = 0; j <= n; j++) {
@@ -66,7 +61,7 @@ export function gaussJordan(A, b, mode = 'full') {
         }
         flops += n + 1;
         save({ kind: 'normalize', note: `R${i + 1} → R${i + 1} ÷ ${fmt(p)}`, rows: [i], pivot: [i, i], cells: ncells });
-        // eliminate column i from all other rows
+        // Clear this column from the other rows.
         for (let k = 0; k < n; k++) {
             if (k !== i) {
                 const m = a[k][i];
@@ -84,7 +79,7 @@ export function gaussJordan(A, b, mode = 'full') {
         }
         saveColumn({ kind: 'eliminate', note: `Column ${i + 1} reduced${pv !== i ? ` (swapped R${i + 1} ↔ R${pv + 1})` : ''}`, pivot: [i, i] });
     }
-    // x is the last column
+    // Read the solution from the last column.
     const x = [];
     for (let i = 0; i < n; i++)
         x.push(a[i][n]);

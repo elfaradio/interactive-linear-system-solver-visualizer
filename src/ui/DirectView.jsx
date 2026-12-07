@@ -1,4 +1,4 @@
-// Step-by-step replay of Gaussian elimination, Gauss–Jordan or matrix inversion.
+// Replays steps from the direct methods.
 import { useEffect } from 'react';
 import { fmt } from '../core/matrix';
 import { usePlayer } from './usePlayer';

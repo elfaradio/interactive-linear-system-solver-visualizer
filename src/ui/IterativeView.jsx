@@ -1,5 +1,4 @@
-// Jacobi / Gauss–Seidel replay: iteration table (or heatmap for big systems)
-// and residual / change plots on a log scale.
+// Shows iteration history and residual plots for Jacobi and Gauss–Seidel.
 import { useEffect, useRef } from 'react';
 import { fmt } from '../core/matrix';
 import { usePlayer } from './usePlayer';

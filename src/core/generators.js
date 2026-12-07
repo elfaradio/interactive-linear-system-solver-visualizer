@@ -1,7 +1,6 @@
-// Test systems: the cases from section 4 of the brief, the worked examples from
-// Lecture 7, generated matrices (Hilbert, tridiagonal, random dense) and a circuit.
+// Test systems, lecture examples, generated matrices, and the circuit example.
 import { matVec, zerosMat } from './matrix';
-/** Seeded random generator (mulberry32) so experiments are reproducible. */
+/** Creates repeatable random values from a seed. */
 export function rng(seed) {
     let a = seed >>> 0;
     return () => {
@@ -31,7 +30,7 @@ export function tridiagonal(n, diag = 4, off = -1) {
     }
     return T;
 }
-/** Random dense matrix in [-1, 1]; `dominant` adds to the diagonal so iterative methods converge. */
+/** Creates a random dense matrix, optionally with diagonal dominance. */
 export function randomDense(n, seed = 1, dominant = false) {
     const r = rng(seed);
     const A = zerosMat(n, n);
@@ -46,7 +45,7 @@ export function randomDense(n, seed = 1, dominant = false) {
     }
     return A;
 }
-/** Build a system with known solution x* = ones, b = A x*. */
+/** Creates a system with a known solution. */
 export function withKnownSolution(id, name, A, x) {
     const xTrue = x ?? ones(A.length);
     return { id, name, A, b: matVec(A, xTrue), xTrue };
@@ -81,7 +80,7 @@ export function circuitSystem(c) {
         unit: 'A',
     };
 }
-/** Preset list shown in the app. */
+/** Returns the example systems shown in the app. */
 export function presets() {
     return [
         { id: 't1', name: 'Test 1 · Unique 2×2', A: [[4, 1], [2, 3]], b: [6, 8], xTrue: [1, 2] },
