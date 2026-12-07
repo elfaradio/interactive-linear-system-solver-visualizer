@@ -101,7 +101,7 @@ export function SolveTab(p) {
       <div className={n === 2 ? 'two' : ''}>
         {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs}/>}
         {run && !atEnd && <section className="card hint-card"><span className="muted">Press <b>Start</b> or <b>Next</b> to walk through the steps. The result appears at the end.</span></section>}
-        {n === 2 && p.valid && p.cls && (<section className="card"><Graph2D A={p.sys.A} b={p.sys.b} kind={p.cls.kind} point={p.cls.kind === 'unique' ? (run?.out.ok ? run.out.x : null) ?? solve2(p.sys.A, p.sys.b) : null}/></section>)}
+        {n === 2 && p.valid && p.cls && (<section className="card"><Graph2D A={p.sys.A} b={p.sys.b} kind={p.cls.kind} point={p.cls.kind === 'unique' ? (run?.out.ok ? run.out.x : null) ?? solve2(p.sys.A, p.sys.b) : null} onEdit={p.onEdit}/></section>)}
       </div>
     </div>);
 }

@@ -118,7 +118,7 @@ export default function App() {
         {tab !== 'circuit' && (<SystemPanel sys={sys} cells={cells} valid={valid} message={message} errCells={errCells} cls={analysis.cls} conv={analysis.conv} suggestion={analysis.sug} presetId={presetId} onPreset={(id) => { const p = presets().find((x) => x.id === id); if (p)
             load(p, id); }} onLoad={(s) => load(s)} onCells={onCells} onImportError={(m) => setMessage(m)}/>)}
         <div className="content">
-          {tab === 'solve' && (<SolveTab sys={sys} version={version} valid={valid} cls={analysis.cls} conv={analysis.conv} method={method} setMethod={setMethod} suggested={null} iter={iter} setIter={setIter}/>)}
+          {tab === 'solve' && (<SolveTab sys={sys} version={version} valid={valid} cls={analysis.cls} conv={analysis.conv} method={method} setMethod={setMethod} suggested={null} iter={iter} setIter={setIter} onEdit={(A, b) => onCells(A.map((row, i) => [String(row[0]), String(row[1]), String(b[i])]), 'Dragged')}/>)}
           {tab === 'compare' && <CompareTab sys={sys} version={version} valid={valid} iter={iter}/>}
           {tab === 'race' && <RaceTab sys={sys} valid={valid} iter={iter}/>}
           {tab === 'experiments' && <ExperimentsTab sys={sys} valid={valid} iter={iter}/>}
