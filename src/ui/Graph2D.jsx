@@ -207,7 +207,6 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
   const [view, setView] = useState(() => computeAutoView(point));
   const [handles, setHandles] = useState(() => buildHandles(A, b, computeAutoView(point), null));
   const [activeHandle, setActiveHandle] = useState(null);
-  const [hover, setHover] = useState(null);
   const [selected, setSelected] = useState(null);
 
   const S = 360;
@@ -371,8 +370,6 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
             return;
           }
 
-          const p = svgPoint(e);
-          setHover(p ? { x: p.x, y: p.y } : null);
           const rect = ref.current?.getBoundingClientRect();
           const drag = dragRef.current;
           if (drag && rect) {
@@ -410,9 +407,6 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
           if (didDragRef.current) return;
           const p = svgPoint(e);
           if (p) setSelected({ x: p.x, y: p.y });
-        }}
-        onPointerLeave={() => {
-          if (!dragRef.current && !handleDragRef.current) setHover(null);
         }}
       >
         <defs>
@@ -483,7 +477,6 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
                         dragRef.current = null;
                         handleDragRef.current = { lineIdx: i, dotIdx: j };
                         setActiveHandle({ lineIdx: i, dotIdx: j });
-                        setHover(null);
                         try {
                           ref.current?.setPointerCapture(e.pointerId);
                         } catch {}
@@ -511,26 +504,13 @@ export function Graph2D({ A, b, kind, point, onEdit }) {
                 })
               : null,
           )}
-          {hover && !activeHandle && (
-            <g>
-              <line x1={sx(hover.x)} x2={sx(hover.x)} y1={pad} y2={S - pad} stroke="var(--svg-axis, #a5abbb)" strokeWidth={1} strokeDasharray="3 4" />
-              <line x1={pad} x2={S - pad} y1={sy(hover.y)} y2={sy(hover.y)} stroke="var(--svg-axis, #a5abbb)" strokeWidth={1} strokeDasharray="3 4" />
-              <circle cx={sx(hover.x)} cy={sy(hover.y)} r={5} fill="var(--svg-bg, #ffffff)" stroke="var(--accent, #5753d9)" strokeWidth={2.5} />
-              <g transform={`translate(${Math.max(pad + 3, Math.min(S - pad - 101, sx(hover.x) + 10))} ${Math.max(pad + 19, Math.min(S - pad - 4, sy(hover.y) - 10))})`}>
-                <rect x={0} y={-17} width={98} height={23} rx={7} fill="var(--svg-tooltip, #272448)" opacity={0.94} />
-                <text x={49} y={-2} fontSize={11} fontWeight={650} textAnchor="middle" fill="#ffffff">
-                  ({fmt(hover.x, 3)}, {fmt(hover.y, 3)})
-                </text>
-              </g>
-            </g>
-          )}
         </g>
       </svg>
       <div className={`chip ${statusTone}`}>{statusText}</div>
       <div className="legend col">
         {A.map((_, i) => <span key={i}><i style={{ background: COLORS[i] }} />{label(i)}</span>)}
         <span className="muted small">
-          Drag the round dots on any line to reshape · Hover for coordinates; click to pin a point
+          Drag the round dots on any line to reshape · Click to pin a point
         </span>
       </div>
     </div>
