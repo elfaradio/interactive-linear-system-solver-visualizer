@@ -4,7 +4,7 @@ import { Mat, Vec } from "./matrix";
 import { gaussElimination } from "./gauss";
 import { gaussJordan } from "./gaussJordan";
 import { matrixInversion } from "./inverse";
-// import { cramer } from './cramer';
+import { cramer } from "./cramer";
 import {
   iterate,
   IterOptions,
@@ -125,9 +125,11 @@ export function runMethod(
       ? gaussElimination(A, b, record)
       : id === "gauss-jordan"
         ? gaussJordan(A, b, record)
-        : //: id === "cramer"
-          // ? cramer(A, b, record)
-          matrixInversion(A, b, record);
+        : id === "cramer"
+          ? cramer(A, b, record)
+          : // :id === "cramer"
+            // ? cramer(A, b, record)
+            matrixInversion(A, b, record);
   return {
     method: id,
     ok: r.ok,
