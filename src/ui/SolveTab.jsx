@@ -47,14 +47,22 @@ const METHOD_INFO = {
 export function SolveTab(p) {
     const n = p.sys.A.length;
     const [run, setRun] = useState(null);
+    const [graphVisible, setGraphVisible] = useState(false);
     const [atEnd, setAtEnd] = useState(false);
     const [busy, setBusy] = useState(false);
     const [openInfo, setOpenInfo] = useState(null);
     const openItemRef = useRef(null);
+    const graphEditRef = useRef(false);
     const iterParse = useMemo(() => parseIter(p.iter, n), [p.iter, n]);
     const iterative = isIterative(p.method);
     // a new system or method clears the old result
-    useEffect(() => { setRun(null); }, [p.version, p.method]);
+    useEffect(() => {
+        setRun(null);
+        if (graphEditRef.current)
+            graphEditRef.current = false;
+        else
+            setGraphVisible(false);
+    }, [p.version, p.method]);
     useEffect(() => {
         if (!openInfo)
             return;
@@ -78,6 +86,7 @@ export function SolveTab(p) {
             return;
         if (iterative && !iterParse.opts)
             return;
+        setGraphVisible(true);
         setBusy(true);
         setTimeout(() => {
             const out = runMethod(p.method, p.sys.A, p.sys.b, autoRecordMode(n), { ...(iterParse.opts ?? {}), keepVectors: n <= 50 });
@@ -167,7 +176,7 @@ export function SolveTab(p) {
         </div>
       </section>
 
-      {special?.kind === 'infinite' && (<section className="card special amber">
+      {run && special?.kind === 'infinite' && (<section className="card special amber">
           <h3>Infinitely many solutions</h3>
           <div className="muted small">Every solution has the form below, for any value of {special.par.dirs.map((_, i) => `t${special.par.dirs.length > 1 ? i + 1 : ''}`).join(', ')}:</div>
           <div className="param">
@@ -175,7 +184,7 @@ export function SolveTab(p) {
             {special.par.dirs.map((d, i) => (<span key={i}> + t{special.par.dirs.length > 1 ? i + 1 : ''} · [{d.map((v) => fmt(v, 4)).join(', ')}]</span>))}
           </div>
         </section>)}
-      {special?.kind === 'none' && (<section className="card special red">
+      {run && special?.kind === 'none' && (<section className="card special red">
           <h3>No solution</h3>
           <div className="muted small">The equations contradict each other. Closest fit (least squares — not an exact solution):</div>
           <div className="param">x ≈ [{special.ls.x.map((v) => fmt(v, 4)).join(', ')}] <span className="muted small">residual {fmt(special.ls.residual)}</span></div>
@@ -186,25 +195,21 @@ export function SolveTab(p) {
 
       {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs}/>}
       {run && !atEnd && <section className="card hint-card"><span className="muted">Press <b>Start</b> or <b>Next</b> to walk through the steps. The result appears at the end.</span></section>}
-      {n === 2 && p.valid && p.cls && (
+      {(run || graphVisible) && n === 2 && p.valid && p.cls && (
         <section className="card graph-card">
           <Graph2D
             A={p.sys.A}
             b={p.sys.b}
             kind={p.cls.kind}
-            point={p.cls.kind === 'unique' ? (run?.out.ok ? run.out.x : null) ?? solve2(p.sys.A, p.sys.b) : null}
+            point={p.cls.kind === 'unique' && run?.out?.ok ? run.out.x : null}
             trace={run?.out?.iter?.history?.map((h) => h.x).filter((x) => Array.isArray(x) && x.length === 2 && Number.isFinite(x[0]) && Number.isFinite(x[1]))}
             traceKey={run?.key}
-            onEdit={p.onEdit}
+            onEdit={(A, b) => {
+                graphEditRef.current = true;
+                p.onEdit(A, b);
+            }}
           />
         </section>
       )}
     </div>);
-}
-/** Direct 2×2 solve for the graph marker (Cramer's rule, Lecture 7). */
-function solve2(A, b) {
-    const d = A[0][0] * A[1][1] - A[0][1] * A[1][0];
-    if (d === 0)
-        return null;
-    return [(b[0] * A[1][1] - A[0][1] * b[1]) / d, (A[0][0] * b[1] - b[0] * A[1][0]) / d];
 }

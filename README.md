@@ -53,9 +53,11 @@ output and is ignored by Git; Vercel creates it during deployment from the sourc
    spectral radius are shown to help assess convergence.
 3. Press **Solve**, then use **Start / Pause / Resume**, **previous / next step**, **jump to end**,
    **reset**, the **speed** slider, or drag the progress bar.
-4. The result appears at the end: solution, residual, relative residual, backward error, forward
+4. The graph and any special classification appear after you press **Solve**. The result appears
+   at the end: solution, residual, relative residual, backward error, forward
    error (when the exact answer is known), computation time and estimated memory.
-5. For 2×2 systems a graph shows the two lines.
+5. For 2×2 systems, the two-line graph appears after solving; iterative methods also animate their
+   guesses on the graph as well as in the step view.
 6. For singular systems up to size 60, the app shows the classification instead of a fake answer:
    the general solution `x = x0 + t·v` (infinitely many) or the least-squares best fit
    (no solution), clearly marked as **not** an exact solution. Larger systems are classified
