@@ -10,7 +10,7 @@ function bytes(b) {
         return `${(b / 1024).toFixed(1)} KB`;
     return `${(b / 1024 / 1024).toFixed(2)} MB`;
 }
-export function ResultCard({ sys, run, metrics, timeMs }) {
+export function ResultCard({ sys, run, metrics, timeMs, kind = 'unique' }) {
     const n = sys.A.length;
     const x = run.x;
     const showX = x && x.every(Number.isFinite);
@@ -35,6 +35,7 @@ export function ResultCard({ sys, run, metrics, timeMs }) {
         <h2>Result</h2>
         <span className={`chip ${good ? 'green' : 'red'}`}>{run.status}</span>
       </div>
+      {kind !== 'unique' && iter && good && <div className="note warn">Converged to one of infinitely many solutions — the result depends on the initial guess.</div>}
       <div className="muted small">{methodName(run.method)}{iter ? ` · ${iter.iterations} iteration${iter.iterations === 1 ? '' : 's'}` : ''}
         {iter?.rowOrder ? ` · rows reordered to ${iter.rowOrder.map((r) => `R${r + 1}`).join(', ')}` : ''}
         {run.direct && run.direct.swaps.length > 0 ? ` · ${run.direct.swaps.length} row swap${run.direct.swaps.length > 1 ? 's' : ''}` : ''}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { METHODS } from '../core/solve';
-import { formatTime } from '../core/matrix';
+import { fmt, formatTime } from '../core/matrix';
 import { METHOD_COLOR } from './colors';
 const RACE_MS = 6000;
 const TRACK_START = 20;
@@ -16,7 +16,7 @@ function placeLabel(place) {
         place % 10 === 1 ? 'st' : place % 10 === 2 ? 'nd' : place % 10 === 3 ? 'rd' : 'th';
     return `${place}${suffix}`;
 }
-export function SpeedRace({ rows, autoStart = false, onComplete, onProgress }) {
+export function SpeedRace({ rows, kind = 'unique', autoStart = false, onComplete, onProgress }) {
     const [speed, setSpeed] = useState(1);
     const [logScale, setLogScale] = useState(false);
     const [elapsed, setElapsed] = useState(0);
@@ -57,7 +57,7 @@ export function SpeedRace({ rows, autoStart = false, onComplete, onProgress }) {
     const places = new Map();
     let lastTime = -1;
     let currentPlace = 0;
-    for (let i = 0; i < successfulLanes.length; i++) {
+    for (let i = 0; kind === 'unique' && i < successfulLanes.length; i++) {
         const lane = successfulLanes[i];
         const time = lane.row.timeMs;
         if (i === 0 || time !== lastTime)
@@ -114,6 +114,10 @@ export function SpeedRace({ rows, autoStart = false, onComplete, onProgress }) {
     const winners = successfulLanes.filter((lane) => places.get(lane.method) === 1);
     const fastestTime = successfulLanes[0]?.row?.timeMs;
     const noSuccess = successfulLanes.length === 0;
+    const noUniqueSolution = kind !== 'unique';
+    const noWinnerMessage = kind === 'infinite'
+        ? 'Infinitely many solutions — the race has no winner.'
+        : 'No exact solution — the race has no winner.';
     return (<section className="card speed-race-card">
       <div className="card-title">
         <h2>Speed race</h2>
@@ -174,16 +178,28 @@ export function SpeedRace({ rows, autoStart = false, onComplete, onProgress }) {
                     <span>{Math.round(progress * 100)}%</span>
                   </span>)}
                 {finished && (<span className="speed-race-place">
-                    <b>{placeLabel(places.get(lane.method) ?? 0)}</b>
+                    {!noUniqueSolution && <b>{placeLabel(places.get(lane.method) ?? 0)}</b>}
                     <span>{formatTime(lane.row.timeMs)}</span>
                   </span>)}
               </div>
+              {finished && noUniqueSolution && lane.successful && (
+                <div className="speed-race-note">
+                  {kind === 'infinite'
+                    ? `Found one solution (${lane.row.x.map((value) => fmt(value))}) — one of infinitely many`
+                    : 'Not an exact solution'}
+                </div>
+              )}
               {crashed && <div className="speed-race-failure">💥 {lane.row?.status ?? 'No result'}</div>}
             </div>);
         })}
       </div>
 
-      {complete && (<div className={`speed-race-banner${noSuccess ? ' failed' : ''}`}>
+      {complete && noUniqueSolution && (<div className="speed-race-banner no-winner">
+          <b>{noWinnerMessage}</b>
+          <span>Times are computation only, median of repeated runs.</span>
+        </div>)}
+
+      {complete && !noUniqueSolution && (<div className={`speed-race-banner${noSuccess ? ' failed' : ''}`}>
           {noSuccess ? (<b>💥 Every method failed on this system.</b>) : (<b>
               🏆 Fastest:{' '}
               {winners.map((lane, index) => (<span key={lane.method}>

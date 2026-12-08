@@ -42,7 +42,7 @@ function recommendMethod(A, cls, conv) {
         return {
             method: null,
             title: 'No solver applies',
-            reason: 'Infinitely many solutions ',
+            reason: 'Infinitely many solutions — no unique answer.',
             tone: 'amber',
         };
     }
@@ -211,7 +211,7 @@ export default function App() {
             <main className={tab === 'circuit' ? 'single' : 'layout'}>
                 <div className="content">
                     {tab === 'solve' && (<SolveTab sys={sys} version={version} valid={valid} cls={analysis.cls} conv={analysis.conv} method={method} setMethod={setMethod} suggested={analysis.sug} iter={iter} setIter={setIter} onEdit={(A, b) => onCells(A.map((row, i) => [String(row[0]), String(row[1]), String(b[i])]), 'Dragged')} />)}
-                    {tab === 'compare' && <CompareTab sys={sys} version={version} valid={valid} iter={iter} />}
+                    {tab === 'compare' && <CompareTab sys={sys} version={version} valid={valid} iter={iter} cls={analysis.cls} />}
                     {tab === 'race' && <RaceTab sys={sys} valid={valid} iter={iter} />}
                     {tab === 'experiments' && <ExperimentsTab sys={sys} valid={valid} iter={iter} />}
                     {tab === 'circuit' && <CircuitTab onOpen={(s) => { load(s, 'circuit'); setTab('solve'); }} />}

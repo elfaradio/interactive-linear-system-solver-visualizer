@@ -4,7 +4,7 @@ import { fmt, normInfVec } from '../core/matrix';
 import { computeMetrics } from '../core/metrics';
 import { METHODS, isIterative, runMethod, timeMethod } from '../core/solve';
 import { autoRecordMode } from '../core/steps';
-import { leastSquares, parametricSolution } from '../core/special';
+import { leastSquares } from '../core/special';
 import { DirectView } from './DirectView';
 import { IterativeView } from './IterativeView';
 import { ResultCard } from './ResultCard';
@@ -106,10 +106,12 @@ export function SolveTab(p) {
         }, 10);
     };
     const special = useMemo(() => {
-        if (!p.valid || !p.cls || p.cls.kind === 'unique' || n > 60)
+        if (!p.valid || !p.cls || p.cls.kind === 'unique')
             return null;
         if (p.cls.kind === 'infinite')
-            return { kind: 'infinite', par: parametricSolution(p.sys.A, p.sys.b) };
+            return { kind: 'infinite' };
+        if (n > 60)
+            return null;
         return { kind: 'none', ls: leastSquares(p.sys.A, p.sys.b) };
     }, [p.version, p.valid, p.cls]);
     const target = iterParse.opts ? (iterParse.opts.atol ?? 0) + (iterParse.opts.rtol ?? 0) * normInfVec(p.sys.b) : 0;
@@ -178,11 +180,7 @@ export function SolveTab(p) {
 
       {run && special?.kind === 'infinite' && (<section className="card special amber">
           <h3>Infinitely many solutions</h3>
-          <div className="muted small">Every solution has the form below, for any value of {special.par.dirs.map((_, i) => `t${special.par.dirs.length > 1 ? i + 1 : ''}`).join(', ')}:</div>
-          <div className="param">
-            x = [{special.par.x0.map((v) => fmt(v, 4)).join(', ')}]
-            {special.par.dirs.map((d, i) => (<span key={i}> + t{special.par.dirs.length > 1 ? i + 1 : ''} · [{d.map((v) => fmt(v, 4)).join(', ')}]</span>))}
-          </div>
+          <div className="muted small">The equations are not independent, so there is no unique answer.</div>
         </section>)}
       {run && special?.kind === 'none' && (<section className="card special red">
           <h3>No solution</h3>
@@ -193,7 +191,7 @@ export function SolveTab(p) {
       {run && run.out.direct && <DirectView run={run.out} n={n} runKey={run.key} onEnd={setAtEnd}/>}
       {run && run.out.iter && <IterativeView run={run.out} n={n} runKey={run.key} target={target} onEnd={setAtEnd}/>}
 
-      {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs}/>}
+      {run && atEnd && <ResultCard sys={p.sys} run={run.out} metrics={run.metrics} timeMs={run.timeMs} kind={p.cls?.kind}/>}
       {run && !atEnd && <section className="card hint-card"><span className="muted">Press <b>Start</b> or <b>Next</b> to walk through the steps. The result appears at the end.</span></section>}
       {(run || graphVisible) && n === 2 && p.valid && p.cls && (
         <section className="card graph-card">

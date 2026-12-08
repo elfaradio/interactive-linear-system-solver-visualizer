@@ -9,7 +9,7 @@ import { METHOD_COLOR } from './colors';
 import { parseIter } from './iterSettings';
 import { SpeedRace } from './SpeedRace';
 function kb(b) { return b < 1024 * 1024 ? `${(b / 1024).toFixed(1)} KB` : `${(b / 1048576).toFixed(2)} MB`; }
-export function CompareTab({ sys, version, valid, iter }) {
+export function CompareTab({ sys, version, valid, iter, cls }) {
     const [rows, setRows] = useState(null);
     const [busy, setBusy] = useState(false);
     const [raceComplete, setRaceComplete] = useState(false);
@@ -58,7 +58,7 @@ export function CompareTab({ sys, version, valid, iter }) {
         </div>
       </section>
 
-      {rows && <SpeedRace rows={rows} autoStart onProgress={onRaceProgress}/>}
+      {rows && <SpeedRace rows={rows} kind={cls?.kind} autoStart onProgress={onRaceProgress}/>}
 
       {rows && visibleRows.length === 0 && !raceComplete && (
         <section className="card hint-card">

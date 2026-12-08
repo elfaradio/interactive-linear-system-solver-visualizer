@@ -1528,6 +1528,17 @@ table.data td {
   overflow-wrap: anywhere;
 }
 
+.speed-race-note {
+  grid-column: 2;
+  margin: -3px 0 5px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-size: 10.5px;
+  overflow-wrap: anywhere;
+}
+
 .speed-race-banner {
   display: flex;
   flex-direction: column;
@@ -1551,6 +1562,12 @@ table.data td {
   border-color: #f0caca;
   background: linear-gradient(135deg, #fff5f5, #fdecec);
   color: #b91c1c;
+}
+
+.speed-race-banner.no-winner {
+  border-color: #f2d89b;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  color: #92400e;
 }
 
 @keyframes speed-race-crash {
@@ -2908,6 +2925,12 @@ input:not([type='checkbox']):not([type='range']) {
   border-color: rgba(52, 211, 153, 0.35);
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(16, 185, 129, 0.1));
   color: var(--green);
+}
+
+:root[data-theme='dark'] .speed-race-banner.no-winner {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(245, 158, 11, 0.1));
+  color: var(--amber);
 }
 
 :root[data-theme='dark'] .race-winner-banner.crash,
