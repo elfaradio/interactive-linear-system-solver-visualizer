@@ -91,7 +91,7 @@ export function presets() {
         { ...generate('hilbert', 6), id: 't6', name: 'Test 6 · Hilbert 6×6' },
         { ...generate('tridiagonal', 10), id: 't7', name: 'Test 7 · Tridiagonal 10×10' },
         { ...generate('random', 5, 7), id: 't8', name: 'Test 8 · Random dense 5×5' },
-        { id: 'l1', name: 'Lecture · Gauss elimination', A: [[2, 1, 1], [3, 2, 3], [1, 4, 9]], b: [10, 18, 16], xTrue: [7, -9, 5] },
+        { id: 'l1', name: 'Example', A: [[2, 1, 1], [3, 2, 3], [1, 4, 9]], b: [10, 18, 16], xTrue: [7, -9, 5] },
         { id: 'l2', name: 'Lecture · Matrix inversion', A: [[3, 1, 2], [2, -3, -1], [1, 2, 1]], b: [3, -3, 4], xTrue: [1, 2, -1] },
         { id: 'l3', name: 'Lecture · Jacobi example', A: [[5, 2, 1], [1, 4, 2], [1, 2, 5]], b: [12, 15, 20], xTrue: [1, 2, 3] },
         { id: 'l4', name: 'Lecture · Cramer example', A: [[2, 3], [4, -1]], b: [12, 10], xTrue: [3, 2] },

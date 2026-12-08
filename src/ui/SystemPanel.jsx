@@ -144,7 +144,7 @@ export function SystemPanel(p) {
               </div>)}
             {p.suggestion && (<div className={`recommend-box ${p.suggestion.tone}`}>
                 <div className="recommend-head">
-                  <span className="recommend-label">Recommended Method</span>
+                  <span className="recommend-label">{p.suggestion.method === null ? 'Recommendation' : 'Recommended Method'}</span>
                   <strong>{p.suggestion.title}</strong>
                 </div>
                 <p className="recommend-reason">{p.suggestion.reason}</p>

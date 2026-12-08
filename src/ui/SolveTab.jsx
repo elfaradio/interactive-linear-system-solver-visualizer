@@ -121,7 +121,7 @@ export function SolveTab(p) {
                 const isOpen = openInfo === m.id;
                 const lines = METHOD_INFO[m.id];
                 return (<div key={m.id} className="method-item" ref={isOpen ? openItemRef : null}>
-                <button className={`pill ${p.method === m.id ? 'on' : ''}`} onClick={() => p.setMethod(m.id)}>
+                <button className={`pill ${p.suggested?.method !== null && p.method === m.id ? 'on' : ''}`} onClick={() => p.setMethod(m.id)}>
                   {m.name}
                 </button>
                 <button type="button" className={`method-help ${isOpen ? 'on' : ''}`} aria-label={`About ${m.name}`} aria-expanded={isOpen} onClick={() => setOpenInfo(isOpen ? null : m.id)}>
@@ -144,10 +144,10 @@ export function SolveTab(p) {
 
         {p.suggested && (<div className={`recommend-bar ${p.suggested.tone}`}>
             <div className="recommend-bar-text">
-              <span className="chip soft">Best fit: {p.suggested.title}</span>
+              <span className="chip soft">{p.suggested.method === null ? p.suggested.title : `Best fit: ${p.suggested.title}`}</span>
               <span className="muted small">{p.suggested.reason}</span>
             </div>
-            {p.method !== p.suggested.method && (
+            {p.suggested.method !== null && p.method !== p.suggested.method && (
               <button type="button" className="btn ghost small" onClick={() => p.setMethod(p.suggested.method)}>
                 Use {p.suggested.title}
               </button>
