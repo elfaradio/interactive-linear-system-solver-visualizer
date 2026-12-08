@@ -1,4 +1,5 @@
 node_modules
 dist
 docs/
+/Project_Report.docx
 .tsupgrader/runtime-validation/standalone-result.json

@@ -173,7 +173,6 @@ export default function App() {
                 </div>
                 <div>
                     <h1>Linear System</h1>
-                    <span>CSE 4746 · Project 03</span>
                 </div>
             </div>
 
