@@ -24,7 +24,7 @@ const TABS = [
     { id: 'compare', label: 'Compare', desc: 'Accuracy, speed & convergence side-by-side' },
     { id: 'race', label: 'Playground', desc: 'Live method race & interactive exploration' },
     { id: 'experiments', label: 'Experiments', desc: 'Conditioning, pivoting & convergence labs' },
-    { id: 'circuit', label: 'Circuit', desc: 'DC nodal analysis mapped to Ax = b' },
+    { id: 'circuit', label: 'Circuit', desc: 'Mesh analysis (loop currents) mapped to Ax = b' },
 ];
 const toCells = (s) => s.A.map((row, i) => [...row.map(String), String(s.b[i])]);
 function recommendMethod(A, cls, conv) {
@@ -42,7 +42,7 @@ function recommendMethod(A, cls, conv) {
         return {
             method: 'gauss-jordan',
             title: 'Gauss–Jordan (RREF)',
-            reason: 'Infinitely many solutions — RREF reveals free variables & parametric form.',
+            reason: 'Infinitely many solutions — see the general solution card below; all methods stop at a zero pivot.',
             tone: 'amber',
         };
     }
